@@ -5,6 +5,10 @@ service:
   port: 3000
 persistence:
   enabled: false
+# The admin login lives in a Secret of its own: the chart would otherwise render a new random password on
+# every Argo CD sync. Anonymous access is Admin anyway.
+admin:
+  existingSecret: grafana-admin
 resources:
   requests: {cpu: 20m, memory: 96Mi}
   limits: {cpu: 500m, memory: 384Mi}
