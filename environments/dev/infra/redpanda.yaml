@@ -18,9 +18,9 @@ resources:
     overprovisioned: true
   memory:
     container:
-      max: 1536Mi
+      max: 768Mi
     redpanda:
-      memory: 1Gi
+      memory: 512Mi
       reserveMemory: 100Mi
 storage:
   persistentVolume:
