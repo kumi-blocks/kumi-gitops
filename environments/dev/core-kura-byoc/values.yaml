@@ -4,7 +4,6 @@
 # relay and the projector stay off: a real BYOC install has its own broker and turns them on.
 global:
   environment: dev
-  imagePullSecrets: [ghcr-pull]
 config:
   TENANCY_SOURCE: static
   TENANCY_MODE: single

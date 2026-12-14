@@ -3,7 +3,6 @@ clusterName: kumi-pg
 instances: 1
 imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
 # Anonymous pulls from ghcr.io get throttled (403); pull with the same token as the Kumi images.
-imagePullSecrets: [ghcr-pull]
 storage:
   size: 5Gi
 resources:

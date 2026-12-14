@@ -68,7 +68,7 @@ O Argo CD só lê:
 
 - **kumi-gitops**: deploy key somente leitura (`make -C bootstrap gitops-key KEY=<arquivo da chave privada>`).
 - **Charts no GHCR**: token clássico só com `read:packages` (`make -C bootstrap ghcr-creds GHCR_USER=<login>`, pede o token sem eco).
-- **Imagens**: os values usam `imagePullSecrets: [ghcr-pull]` (Secret criado pelo `make pull-secret` do `kumi-helm`) enquanto o token de leitura do GHCR no nó (`/etc/rancher/k3s/registries.yaml`) não volta a funcionar. Com ele funcionando, a linha sai do `common.yaml`.
+- **Imagens**: o k3s puxa do GHCR com a autenticação do nó (`/etc/rancher/k3s/registries.yaml`, token só leitura), então nenhum chart precisa de pull secret.
 
 Nenhum token fica neste repositório.
 
