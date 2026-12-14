@@ -1,5 +1,7 @@
-# Dev mode: in memory and unsealed, like the compose stack. The root token comes from the vault-dev Secret. postStart turns Transit
-# on at every start, since a restart loses everything (Kagi creates its keys again on demand).
+# One Vault server with integrated storage (raft) on a local-path volume, so secrets and Kagi's Transit keys
+# survive restarts. Unsealed by the dev-only unsealer in environments/dev/vault-config (Shamir key in a Secret);
+# a real environment uses cloud KMS auto-unseal instead. Configured by the vault-config Job (mounts, auth,
+# policies). The chart updates the pod OnDelete: after a change here, delete vault-0 and restart Kagi.
 global:
   enabled: true
 injector:
@@ -8,25 +10,28 @@ server:
   image:
     repository: hashicorp/vault
     tag: 1.21.4
-  dev:
+  standalone:
     enabled: true
-  postStart:
-    - /bin/sh
-    - -c
-    - >-
-      for i in $(seq 1 30); do
-      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=$KUMI_VAULT_DEV_TOKEN vault status >/dev/null 2>&1 && break; sleep 1; done;
-      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=$KUMI_VAULT_DEV_TOKEN vault secrets list | grep -q '^transit/' ||
-      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=$KUMI_VAULT_DEV_TOKEN vault secrets enable transit
-  # The server command runs in a shell, so the flag reads the token from the Secret; it overrides the chart's
-  # VAULT_DEV_ROOT_TOKEN_ID default.
-  extraArgs: -dev-root-token-id=${KUMI_VAULT_DEV_TOKEN}
-  extraSecretEnvironmentVars:
-    - {envName: KUMI_VAULT_DEV_TOKEN, secretName: vault-dev, secretKey: root-token}
+    config: |
+      ui = true
+      disable_mlock = true
+      listener "tcp" {
+        address = "[::]:8200"
+        cluster_address = "[::]:8201"
+        tls_disable = 1
+      }
+      storage "raft" {
+        path = "/vault/data"
+        node_id = "vault-0"
+      }
+      api_addr = "http://vault.kumi-infra.svc.cluster.local:8200"
+      cluster_addr = "http://vault-0.vault-internal:8201"
   dataStorage:
-    enabled: false
+    enabled: true
+    size: 1Gi
+    storageClass: local-path
   resources:
-    requests: {cpu: 20m, memory: 64Mi}
+    requests: {cpu: 20m, memory: 96Mi}
     limits: {cpu: 500m, memory: 256Mi}
 ui:
   enabled: true

@@ -1,0 +1,69 @@
+# Mounts, auth and policies in Vault, applied on every sync of this app (idempotent). Uses the root token from
+# the vault-root Secret that `make -C bootstrap vault-init` creates (dev only; a real environment runs this
+# with an admin token from its own process).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: vault-config
+  namespace: kumi-infra
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: config
+          image: hashicorp/vault:1.21.4
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              until vault status >/dev/null 2>&1; do echo "waiting for an unsealed Vault"; sleep 5; done
+              vault secrets list | grep -q '^kumi/' || vault secrets enable -path=kumi -version=2 kv
+              vault secrets list | grep -q '^transit/' || vault secrets enable transit
+              vault auth list | grep -q '^kubernetes/' || vault auth enable kubernetes
+              vault write auth/kubernetes/config kubernetes_host=https://kubernetes.default.svc >/dev/null
+              accessor=$(vault read -field=accessor sys/auth/kubernetes)
+              ns="{{identity.entity.aliases.${accessor}.metadata.service_account_namespace}}"
+              printf 'path "kumi/data/%s/*" {\n  capabilities = ["read"]\n}\npath "kumi/metadata/%s/*" {\n  capabilities = ["read", "list"]\n}\n' "$ns" "$ns" \
+                | vault policy write secrets-reader -
+              vault write auth/kubernetes/role/secrets-reader \
+                bound_service_account_names=vault-secrets-reader \
+                bound_service_account_namespaces="$READER_NAMESPACES" \
+                policies=secrets-reader ttl=1h >/dev/null
+              vault policy write kagi-transit - <<'POLICY'
+              path "transit/keys" {
+                capabilities = ["list"]
+              }
+              path "transit/keys/kagi*" {
+                capabilities = ["create", "read", "update", "list"]
+              }
+              path "transit/sign/kagi*" {
+                capabilities = ["update"]
+              }
+              path "transit/verify/kagi*" {
+                capabilities = ["update"]
+              }
+              POLICY
+              vault auth tune -max-lease-ttl=87600h token/ >/dev/null
+              echo "vault configured"
+          env:
+            - {name: VAULT_ADDR, value: http://vault-0.vault-internal.kumi-infra.svc.cluster.local:8200}
+            - {name: READER_NAMESPACES, value: "kumi,kumi-infra,kumi-observability,kura-byoc"}
+            - name: VAULT_TOKEN
+              valueFrom:
+                secretKeyRef: {name: vault-root, key: token}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 128Mi}
