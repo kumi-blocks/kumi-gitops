@@ -1,6 +1,6 @@
 image:
-  tag: dev-2ef74ec
+  tag: 6b2a448231d50395dabe40973f6dc363f0621be0
 components:
   envoy:
     image:
-      tag: dev-2ef74ec
+      tag: 6b2a448231d50395dabe40973f6dc363f0621be0
