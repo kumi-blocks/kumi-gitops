@@ -15,6 +15,7 @@ apps/
   platform/project.yaml         AppProject kumi (repositórios e destinos permitidos)
   platform/argocd.yaml          o próprio Argo CD, gerenciado por ele mesmo
   dev/<release>.yaml            um Application por bloco e por release de infra no ambiente dev
+  dev/core-kura-byoc.yaml       o Kura sozinho no namespace kura-byoc, como uma instalação de cliente (tag fixa, fora do CD)
 charts/dev-issuer               chart do emissor de tokens de dev (não é publicado)
 environments/dev/
   common.yaml                   values de todos os blocos (KUMI_ENV, OTel)
@@ -67,9 +68,13 @@ O Argo CD só lê:
 
 - **kumi-gitops**: deploy key somente leitura (`make -C bootstrap gitops-key KEY=<arquivo da chave privada>`).
 - **Charts no GHCR**: token clássico só com `read:packages` (`make -C bootstrap ghcr-creds GHCR_USER=<login>`, pede o token sem eco).
-- **Imagens**: o k3s puxa do GHCR com a autenticação do nó (`/etc/rancher/k3s/registries.yaml`), então nenhum chart precisa de pull secret.
+- **Imagens**: os values usam `imagePullSecrets: [ghcr-pull]` (Secret criado pelo `make pull-secret` do `kumi-helm`) enquanto o token de leitura do GHCR no nó (`/etc/rancher/k3s/registries.yaml`) não volta a funcionar. Com ele funcionando, a linha sai do `common.yaml`.
 
 Nenhum token fica neste repositório.
+
+### Segredos de dev
+
+Os values só citam Secrets pelo nome (`existingSecret`). Por enquanto quem cria esses Secrets é o `make dev-secrets` do `kumi-helm` (lista no README dele), com os valores descartáveis de dev; o Argo CD não gerencia esses Secrets. O Grafana lê o login de `grafana-admin`, porque o chart geraria uma senha aleatória nova a cada sync.
 
 ## Ambiente de dev
 
