@@ -8,11 +8,13 @@ processClusterPushSecret: false
 resources:
   requests: {cpu: 10m, memory: 48Mi}
   limits: {memory: 192Mi}
+crds:
+  createClusterGenerator: false
+  createPushSecret: false
+  createClusterPushSecret: false
+# No admission webhook in dev (ADR-0022 A4): CRD conversion is off, so the webhook only validated
+# ExternalSecret and SecretStore on apply; the controller still reports a bad spec in the status.
 webhook:
-  resources:
-    requests: {cpu: 10m, memory: 32Mi}
-    limits: {memory: 128Mi}
+  create: false
 certController:
-  resources:
-    requests: {cpu: 10m, memory: 32Mi}
-    limits: {memory: 128Mi}
+  create: false
