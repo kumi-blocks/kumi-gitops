@@ -14,6 +14,7 @@ apps/
   platform/root.yaml            app-of-apps: lê apps/ e cria os Applications abaixo
   platform/project.yaml         AppProject kumi (repositórios e destinos permitidos)
   platform/argocd.yaml          o próprio Argo CD, gerenciado por ele mesmo
+  platform/external-secrets.yaml  External Secrets Operator
   dev/<release>.yaml            um Application por bloco e por release de infra no ambiente dev
   dev/core-kura-byoc.yaml       o Kura sozinho no namespace kura-byoc, como uma instalação de cliente (tag fixa, fora do CD)
 charts/dev-issuer               chart do emissor de tokens de dev (não é publicado)
@@ -23,7 +24,11 @@ environments/dev/
   <bloco>/image.yaml            só a tag da imagem; escrito pelo CD
   infra/<release>.yaml          values das releases de infra (CloudNativePG, Postgres, Redpanda, Valkey, Vault, observabilidade)
   auth-kagi/<bloco>.yaml        overlay para os blocos validarem tokens do Kagi em vez do dev-issuer
-bootstrap/Makefile              passos únicos num cluster novo
+  secrets/store.yaml            ClusterSecretStore kumi: de onde vêm os segredos do ambiente (Vault no dev)
+  secrets/<namespace>/*.yaml    um ExternalSecret por Secret que os values nomeiam
+  vault-config/                 Job que configura o Vault e o unsealer só de dev
+external-secrets/values.yaml    External Secrets Operator (chart external-secrets)
+bootstrap/                      passos únicos num cluster novo (Makefile e vault.sh)
 ```
 
 O `root` só inclui os diretórios listados em `spec.source.directory.include` (`apps/platform/root.yaml`). Para ligar ou desligar um grupo de apps, mude essa lista.
@@ -34,9 +39,11 @@ Os Applications têm `argocd.argoproj.io/sync-wave`, e o `argocd-cm` tem a checa
 
 | Onda | Releases |
 |---|---|
-| -20, -10 | AppProject, Argo CD |
+| -20, -10, -5 | AppProject, Argo CD, External Secrets Operator |
 | 0 | CloudNativePG (operador e CRDs) |
 | 10 | kumi-postgres, Redpanda, Valkey, Vault, Prometheus, Tempo, Loki, OTel Collector, Grafana |
+| 12 | configuração do Vault e unsealer |
+| 15 | ExternalSecrets |
 | 20 | dev-issuer |
 | 30 | platform-hashira, platform-kagi |
 | 40 | core-kura |
@@ -72,11 +79,26 @@ O Argo CD só lê:
 
 Nenhum token fica neste repositório.
 
-### Segredos de dev
+## Segredos
 
-Os values só citam Secrets pelo nome (`existingSecret`). Por enquanto quem cria esses Secrets é o `make dev-secrets` do `kumi-helm` (lista no README dele), com os valores descartáveis de dev; o Argo CD não gerencia esses Secrets. O Grafana lê o login de `grafana-admin`, porque o chart geraria uma senha aleatória nova a cada sync.
+Os values só citam Secrets pelo nome (`existingSecret`); nenhum valor secreto fica neste repositório. Cada Secret vem de um `ExternalSecret` em `environments/<ambiente>/secrets/<namespace>/<secret>.yaml`, que o External Secrets Operator preenche a partir do `ClusterSecretStore` `kumi` do ambiente, na chave `<namespace>/<secret>`.
+
+- **No dev, o store é o Vault do cluster** (`kumi-infra`, KV v2 no mount `kv`). O ESO entra com Kubernetes auth usando a ServiceAccount `vault-secrets-reader` do próprio namespace, e a política `secrets-reader` só deixa cada namespace ler `kv/<namespace>/*`.
+- **Em outro ambiente**, trocar o Vault pelo gerenciador de segredos da nuvem (AWS Secrets Manager, GCP Secret Manager, Azure Key Vault) é mudar só o `store.yaml` e gravar os mesmos `<namespace>/<secret>` lá. Charts, values e serviços não mudam. A escolha do store do BYOC é do KUM-75.
+- **O Vault do dev é persistente** (raft num volume local-path de 1 GiB), então os segredos e as chaves Transit do Kagi sobrevivem a restart. O Job `vault-config` (a cada sync de `dev-vault-config`) liga os mounts `kv` e `transit`, o Kubernetes auth e as políticas `secrets-reader` e `kagi-transit`, sem apagar nada.
+- **Unseal só de dev**: o `vault-unsealer` lê a chave Shamir do Secret `vault-unseal` e destrava o `vault-0` depois de cada restart, em até 10s. A chave e o token root (Secret `vault-root`) são criados pelo `make -C bootstrap vault-init` e ficam também em `bootstrap/.secrets/vault-init.json` (ignorado pelo git). Num ambiente real o Vault usa auto-unseal com o KMS da nuvem e não há chave no cluster.
+- **Kagi** autentica no Vault com o token `KAGI_VAULT_TOKEN` de `kv/kumi/platform-kagi-env` (o mesmo valor que o perfil `local` usa), criado pelo `make -C bootstrap kagi-token` com a política `kagi-transit` (só `transit/*/kagi*`).
+- **Atualização do Vault**: o chart usa `OnDelete`. Depois de mudar `environments/dev/infra/vault.yaml`, apague o `vault-0`; o unsealer destrava o pod novo.
+
+Para mudar um segredo de dev, grave no Vault; o ESO atualiza o Secret em até 1h, ou na hora se você anotar o ExternalSecret com `force-sync=<qualquer valor>`:
+
+```bash
+jq -n '{DATABASE_URL: "postgres://..."}' | KUBECONFIG=~/.kube/kumi-dev.yaml bootstrap/vault.sh put kumi/core-kura-env
+```
 
 ## Ambiente de dev
+
+Um k3s de um nó (Traefik desligado; servicelb e local-path ligados). O kubeconfig fica em `~/.kube/kumi-dev.yaml`; passe sempre esse arquivo (`--kubeconfig` ou `KUBECONFIG=`) e nunca dependa do contexto padrão. O endereço do nó é `$KUMI_DEV_HOST`.
 
 UI do Argo CD: `http://$KUMI_DEV_HOST:8180` (usuário `admin`). A senha inicial:
 
@@ -84,7 +106,59 @@ UI do Argo CD: `http://$KUMI_DEV_HOST:8180` (usuário `admin`). A senha inicial:
 kubectl --kubeconfig ~/.kube/kumi-dev.yaml -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
 ```
 
-As portas dos outros serviços estão no README do `kumi-helm`.
+### Namespaces e releases
+
+| Namespace | Releases |
+|---|---|
+| `argocd` | Argo CD |
+| `external-secrets` | External Secrets Operator |
+| `cnpg-system` | CloudNativePG |
+| `kumi-infra` | kumi-postgres, redpanda (com o Console), valkey, vault |
+| `kumi-observability` | prometheus, tempo, loki, otel-collector, grafana |
+| `kumi` | dev-issuer, platform-hashira, platform-kagi, core-kura, edge-torii |
+| `kura-byoc` | core-kura sozinho, como um cliente BYOC |
+
+Todos os blocos ficam no namespace `kumi`: a configuração do Envoy (na imagem `edge-envoy`) usa nomes curtos de Service, como `core-kura-ledger-api:8080`.
+
+### Portas na rede local
+
+Todas no IP do nó, por Services `LoadBalancer` do servicelb.
+
+| Porta | Serviço | Observação |
+|---|---|---|
+| 8180 | Argo CD (UI e API) | HTTP |
+| 8443 | Envoy (`edge-envoy`) | HTTPS, única entrada dos blocos |
+| 8085 | `dev-issuer` | JWKS e `/oauth2/token`, só dev |
+| 8100 / 8101 | Hashira API / admin | |
+| 8110 / 8111 | Kagi API / admin | OAuth 2.1 e OIDC |
+| 5432 | Postgres (primário) | usuário `kumi`, bancos `kumi`, `hashira`, `kagi` |
+| 6379 | Valkey | |
+| 19092 | Kafka (Redpanda, listener externo) | anuncia o IP do nó |
+| 9644 | Admin API do Redpanda | |
+| 8088 | Redpanda Console | |
+| 8200 | Vault (API e UI) | |
+| 3000 | Grafana | anônimo como Admin |
+| 9090 | Prometheus | |
+| 4317 / 4318 | OTLP gRPC / HTTP | para processos rodando fora do cluster |
+
+Do Mac:
+
+```bash
+psql "postgres://kumi:kumi@$KUMI_DEV_HOST:5432/kumi"
+rpk topic list -X brokers=$KUMI_DEV_HOST:19092
+TOKEN=$(make -s -C <workspace> token)
+curl -sk -H "Authorization: Bearer $TOKEN" https://$KUMI_DEV_HOST:8443/ledger/v1/ledgers
+```
+
+O JWKS do `dev-issuer` só publica os tenants de `DEV_ISSUER_TENANTS` (`environments/dev/dev-issuer/values.yaml`); para testar um tenant novo, acrescente o id ali. O certificado do Envoy é autoassinado (`make -C bootstrap edge-cert`, com o IP do nó e `localhost` no SAN; `DEV_DNS=<nome>` acrescenta um nome) e fica em `kv/kumi/edge-envoy-tls`; o par de chaves fica em `bootstrap/.secrets/`.
+
+### BYOC
+
+`dev-core-kura-byoc` instala só o `core-kura` no namespace `kura-byoc`, como um cliente faria (`TENANCY_MODE=single`, tenant `…0ff`, schema `kura_byoc`), contra o Postgres e o Redpanda do dev pelos nomes completos de DNS, com Secrets vindos do External Secrets. O relay e o projector ficam desligados porque o Redpanda é o mesmo da instalação principal. A tag da imagem é fixa (`environments/dev/core-kura-byoc/image.yaml`) e o CD não mexe nela.
+
+### Recursos
+
+O nó tem cerca de 7,5 GB de RAM e 8 CPUs. Cada componente tem requests baixos (5-100m, 16-512Mi) e limites que cabem juntos: o Argo CD pede cerca de 700 MiB, o ESO cerca de 110 MiB e o Vault 96 MiB. O Redpanda usa 1 core e 1 GiB, o Kagi 512-768Mi, e Postgres, Loki, Tempo e Prometheus usam 5Gi de disco cada (local-path).
 
 ### Cluster novo
 
@@ -92,7 +166,13 @@ As portas dos outros serviços estão no README do `kumi-helm`.
 make -C bootstrap up
 ```
 
-Instala o Argo CD com `argocd/values.yaml`, cria o Secret do cluster, o certificado do Envoy e o `root`. Depois disso, configure os dois acessos acima. A versão do chart do Argo CD fica em `bootstrap/Makefile` e em `apps/platform/argocd.yaml`: mude as duas juntas.
+Instala o Argo CD com `argocd/values.yaml`, cria o Secret do cluster e o `root`. Depois:
+
+1. configure os dois acessos acima (`gitops-key`, `ghcr-creds`);
+2. quando o `vault-0` estiver rodando, `make -C bootstrap vault-init`;
+3. `make -C bootstrap dev-values` grava no Vault os valores descartáveis de dev (os mesmos do compose; qualquer um pode ser trocado por variável, como `PG_OWNER_PASSWORD`), o certificado do Envoy e o token do Kagi. O bootstrap do Kagi vem de `config/kagi-bootstrap.yaml` do repositório `platform-kagi` (`WORKSPACE`, padrão a pasta acima do `kumi-gitops`).
+
+Num cluster que já tem os Secrets, `make -C bootstrap vault-seed` copia cada um para o Vault em vez do passo 3. A versão do chart do Argo CD fica em `bootstrap/Makefile` e em `apps/platform/argocd.yaml`: mude as duas juntas.
 
 ### Releases que já existiam
 
