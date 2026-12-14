@@ -1,0 +1,18 @@
+# External Secrets Operator: turns ExternalSecret objects into the Secrets the charts name (existingSecret).
+# The store behind them is per environment (environments/<env>/secrets/store.yaml); a cloud secret manager
+# replaces Vault there without touching the charts or the services.
+installCRDs: true
+processClusterGenerator: false
+processPushSecret: false
+processClusterPushSecret: false
+resources:
+  requests: {cpu: 10m, memory: 48Mi}
+  limits: {memory: 192Mi}
+webhook:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
+certController:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}
