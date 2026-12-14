@@ -26,7 +26,7 @@ environments/dev/
   auth-kagi/<bloco>.yaml        overlay para os blocos validarem tokens do Kagi em vez do dev-issuer
   secrets/store.yaml            ClusterSecretStore kumi: de onde vêm os segredos do ambiente (Vault no dev)
   secrets/<namespace>/*.yaml    um ExternalSecret por Secret que os values nomeiam
-  vault-config/                 Job que configura o Vault e o unsealer só de dev
+  vault-config/                 ConfigMap e Job que configuram o Vault, e o unsealer só de dev
 external-secrets/values.yaml    External Secrets Operator (chart external-secrets)
 bootstrap/                      passos únicos num cluster novo (Makefile e vault.sh)
 ```
@@ -85,7 +85,7 @@ Os values só citam Secrets pelo nome (`existingSecret`); nenhum valor secreto f
 
 - **No dev, o store é o Vault do cluster** (`kumi-infra`, KV v2 no mount `kv`). O ESO entra com Kubernetes auth usando a ServiceAccount `vault-secrets-reader` do próprio namespace, e a política `secrets-reader` só deixa cada namespace ler `kv/<namespace>/*`.
 - **Em outro ambiente**, trocar o Vault pelo gerenciador de segredos da nuvem (AWS Secrets Manager, GCP Secret Manager, Azure Key Vault) é mudar só o `store.yaml` e gravar os mesmos `<namespace>/<secret>` lá. Charts, values e serviços não mudam. A escolha do store do BYOC é do KUM-75.
-- **O Vault do dev é persistente** (raft num volume local-path de 1 GiB), então os segredos e as chaves Transit do Kagi sobrevivem a restart. O Job `vault-config` (a cada sync de `dev-vault-config`) liga os mounts `kv` e `transit`, o Kubernetes auth e as políticas `secrets-reader` e `kagi-transit`, sem apagar nada.
+- **O Vault do dev é persistente** (raft num volume local-path de 1 GiB), então os segredos e as chaves Transit do Kagi sobrevivem a restart. O Job `vault-config` (a cada sync de `dev-vault-config`) liga os mounts `kv` e `transit`, o Kubernetes auth e as políticas `secrets-reader` e `kagi-transit`, sem apagar nada. O script e as políticas ficam no ConfigMap `vault-configure` (`environments/dev/vault-config/config.yaml`), não no Job: o Job é hook PostSync, e o Argo não compara hooks com o git, então mudar só o Job não deixa o app OutOfSync e nada roda. Mudando o ConfigMap, o app fica OutOfSync, o sync automático aplica e o Job roda de novo. Política nova ou alterada vai nesse arquivo.
 - **Unseal só de dev**: o `vault-unsealer` lê a chave Shamir do Secret `vault-unseal` e destrava o `vault-0` depois de cada restart, em até 10s. A chave e o token root (Secret `vault-root`) são criados pelo `make -C bootstrap vault-init` e ficam também em `bootstrap/.secrets/vault-init.json` (ignorado pelo git). Num ambiente real o Vault usa auto-unseal com o KMS da nuvem e não há chave no cluster.
 - **Kagi** autentica no Vault com o token `KAGI_VAULT_TOKEN` de `kv/kumi/platform-kagi-env` (o mesmo valor que o perfil `local` usa), criado pelo `make -C bootstrap kagi-token` com a política `kagi-transit` (só `transit/*/kagi*`: gerenciar chaves, assinar e verificar tokens, e cifrar/decifrar os segredos TOTP nas chaves `kagi-<tenant>-mfa`).
 - **Atualização do Vault**: o chart usa `OnDelete`. Depois de mudar `environments/dev/infra/vault.yaml`, apague o `vault-0`; o unsealer destrava o pod novo.
