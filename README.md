@@ -65,9 +65,13 @@ Cada serviço chama o workflow reutilizável `kumi-tools/.github/workflows/cd.ym
 
 1. Build com o Dockerfile do repositório (segredo de build `github_token` com o token do App `kumi-labs-ci`, só leitura) e push para `ghcr.io/kumi-labs/<imagem>:<sha>` com o `GITHUB_TOKEN`.
 2. Commit da tag em `environments/dev/<bloco>/image.yaml` neste repositório, pelo GitHub App `kumi-labs-gitops` (Contents de escrita, instalado só aqui). Os runs do mesmo serviço não correm em paralelo, e um push recusado por não ser fast-forward é refeito sobre a `develop` nova.
-3. Espera, no runner self-hosted do ambiente de dev, o Application ficar `Synced` e `Healthy` na revisão do commit.
+3. Espera, no runner self-hosted do ambiente de dev, o Application ficar `Synced` e `Healthy` na revisão do commit ou com todas as imagens novas rodando (outro commit pode ter entrado depois).
 
 Em PR, a tag é o sha do último commit do PR. O ambiente de dev fica com a versão do último PR ou merge que passou.
+
+Os charts saem do CI do `kumi-helm`: em push na `develop`, o job `publish` publica em `oci://ghcr.io/kumi-labs/charts` toda versão de chart que ainda não está lá. Para usar uma versão nova, suba o `targetRevision` do app em `apps/<ambiente>/` por PR.
+
+A primeira versão de uma imagem ou chart novo sai sempre pelo workflow do repositório (com o `GITHUB_TOKEN`), nunca à mão: assim o pacote no GHCR nasce ligado ao repositório e o workflow já tem escrita nele. Um pacote criado à mão não fica ligado a nenhum repositório, e cada repositório que publica nele precisa de "Manage Actions access" com papel Write.
 
 ## Acessos
 
