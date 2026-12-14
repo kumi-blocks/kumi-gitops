@@ -1,6 +1,6 @@
 image:
-  tag: 49c201b676c05b15776a5ada0e63eeb096288ef1
+  tag: 29fc3d7bf2e9101cbe360fc96335789421d658ce
 components:
   envoy:
     image:
-      tag: 49c201b676c05b15776a5ada0e63eeb096288ef1
+      tag: 29fc3d7bf2e9101cbe360fc96335789421d658ce
