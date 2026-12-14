@@ -27,6 +27,7 @@ environments/dev/
   secrets/store.yaml            ClusterSecretStore kumi: de onde vêm os segredos do ambiente (Vault no dev)
   secrets/<namespace>/*.yaml    um ExternalSecret por Secret que os values nomeiam
   vault-config/                 ConfigMap e Job que configuram o Vault, e o unsealer só de dev
+  guardrails/                   LimitRange e ResourceQuota do namespace kumi (ADR-0022)
 external-secrets/values.yaml    External Secrets Operator (chart external-secrets)
 bootstrap/                      passos únicos num cluster novo (Makefile e vault.sh)
 ```
@@ -39,7 +40,7 @@ Os Applications têm `argocd.argoproj.io/sync-wave`, e o `argocd-cm` tem a checa
 
 | Onda | Releases |
 |---|---|
-| -20, -10, -5 | AppProject, Argo CD, External Secrets Operator |
+| -20, -15, -10, -5 | AppProject, limites do namespace `kumi`, Argo CD, External Secrets Operator |
 | 0 | CloudNativePG (operador e CRDs) |
 | 10 | kumi-postgres, Redpanda, Valkey, Vault, Prometheus, Tempo, Loki, OTel Collector, Grafana |
 | 12 | configuração do Vault e unsealer |
@@ -48,6 +49,16 @@ Os Applications têm `argocd.argoproj.io/sync-wave`, e o `argocd-cm` tem a checa
 | 30 | platform-hashira, platform-kagi |
 | 40 | core-kura |
 | 50 | edge-torii (com o Envoy) |
+
+### Limites do namespace `kumi`
+
+O nó de dev é um só e é compartilhado por todos. No namespace `kumi`:
+
+- um container sem `resources` recebe 64Mi de request e 256Mi de limite;
+- nenhum container pode ter limite acima de 1Gi;
+- os requests do namespace somam no máximo 3Gi, e os limites no máximo 8Gi.
+
+Um bloco novo (Nagare, workers do M3) que não couber nisso falha no sync com `exceeded quota`. Nesse caso, ajuste os requests dele ou a cota em `environments/dev/guardrails/kumi-limits.yaml`, num PR.
 
 ### Migrações antes do rollout
 

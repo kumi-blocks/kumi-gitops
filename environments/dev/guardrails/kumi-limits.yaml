@@ -1,0 +1,27 @@
+# Shared dev node (ADR-0022 E1): a block without resources gets a default, no container may ask for more
+# than 1Gi, and the kumi namespace may reserve at most 3Gi, so one leaking block dies alone.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: kumi-defaults
+  namespace: kumi
+spec:
+  limits:
+    - type: Container
+      default:
+        memory: 256Mi
+      defaultRequest:
+        memory: 64Mi
+        cpu: 20m
+      max:
+        memory: 1Gi
+---
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: kumi-memory
+  namespace: kumi
+spec:
+  hard:
+    requests.memory: 3Gi
+    limits.memory: 8Gi
