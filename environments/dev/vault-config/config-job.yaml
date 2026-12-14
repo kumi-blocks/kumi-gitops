@@ -52,6 +52,12 @@ spec:
               path "transit/verify/kagi*" {
                 capabilities = ["update"]
               }
+              path "transit/encrypt/kagi*" {
+                capabilities = ["update"]
+              }
+              path "transit/decrypt/kagi*" {
+                capabilities = ["update"]
+              }
               POLICY
               vault auth tune -max-lease-ttl=87600h token/ >/dev/null
               echo "vault configured"
