@@ -6,6 +6,9 @@ tempo:
   resources:
     requests: {cpu: 20m, memory: 96Mi}
     limits: {cpu: 500m, memory: 512Mi}
+  extraEnv:
+    - {name: GOGC, value: "50"}
+    - {name: GOMEMLIMIT, value: 320MiB}
   receivers:
     otlp:
       protocols:

@@ -31,6 +31,9 @@ singleBinary:
   resources:
     requests: {cpu: 50m, memory: 128Mi}
     limits: {cpu: "1", memory: 512Mi}
+  extraEnv:
+    - {name: GOGC, value: "50"}
+    - {name: GOMEMLIMIT, value: 320MiB}
 read: {replicas: 0}
 write: {replicas: 0}
 backend: {replicas: 0}
