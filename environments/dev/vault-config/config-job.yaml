@@ -27,13 +27,13 @@ spec:
           args:
             - |
               until vault status >/dev/null 2>&1; do echo "waiting for an unsealed Vault"; sleep 5; done
-              vault secrets list | grep -q '^kumi/' || vault secrets enable -path=kumi -version=2 kv
+              vault secrets list | grep -q '^kv/' || vault secrets enable -path=kv -version=2 kv
               vault secrets list | grep -q '^transit/' || vault secrets enable transit
               vault auth list | grep -q '^kubernetes/' || vault auth enable kubernetes
               vault write auth/kubernetes/config kubernetes_host=https://kubernetes.default.svc >/dev/null
               accessor=$(vault read -field=accessor sys/auth/kubernetes)
               ns="{{identity.entity.aliases.${accessor}.metadata.service_account_namespace}}"
-              printf 'path "kumi/data/%s/*" {\n  capabilities = ["read"]\n}\npath "kumi/metadata/%s/*" {\n  capabilities = ["read", "list"]\n}\n' "$ns" "$ns" \
+              printf 'path "kv/data/%s/*" {\n  capabilities = ["read"]\n}\npath "kv/metadata/%s/*" {\n  capabilities = ["read", "list"]\n}\n' "$ns" "$ns" \
                 | vault policy write secrets-reader -
               vault write auth/kubernetes/role/secrets-reader \
                 bound_service_account_names=vault-secrets-reader \

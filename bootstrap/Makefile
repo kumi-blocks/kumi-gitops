@@ -1,7 +1,7 @@
 # One-time steps on a new cluster. `make up` installs Argo CD, the cluster Secret and the root app; Argo CD then
 # installs everything under apps/ from the develop branch. Vault starts sealed and empty: `make vault-init`
 # initializes it, then `make dev-values` (fresh cluster) or `make vault-seed` (copy the Secrets a cluster already
-# has) fills kumi/<namespace>/<secret>, which External Secrets turns into the Secrets the charts name.
+# has) fills kv/<namespace>/<secret>, which External Secrets turns into the Secrets the charts name.
 KUBECONFIG ?= $(HOME)/.kube/kumi-dev.yaml
 export KUBECONFIG
 
@@ -120,7 +120,7 @@ dev-values: edge-cert
 	@jq -n --arg p "$$(openssl rand -hex 16)" '{"admin-user": "admin", "admin-password": $$p}' | $(VAULT) put kumi-observability/grafana-admin
 	@$(VAULT) kagi-token
 
-# Self-signed certificate for Envoy, for the node address and localhost, into kumi/kumi/edge-envoy-tls. The key
+# Self-signed certificate for Envoy, for the node address and localhost, into kv/kumi/edge-envoy-tls. The key
 # stays in .secrets (gitignored), so a rerun keeps the same certificate.
 edge-cert:
 	@mkdir -p $(SECRETS)
