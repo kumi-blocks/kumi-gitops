@@ -1,5 +1,0 @@
-# Throwaway copy of dev-issuer that proves the CD flow without touching the dev releases: no LoadBalancer.
-components:
-  api:
-    expose:
-      enabled: false

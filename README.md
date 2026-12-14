@@ -15,7 +15,6 @@ apps/
   platform/project.yaml         AppProject kumi (repositórios e destinos permitidos)
   platform/argocd.yaml          o próprio Argo CD, gerenciado por ele mesmo
   dev/<release>.yaml            um Application por bloco e por release de infra no ambiente dev
-  sandbox/dev-issuer.yaml       cópia descartável do dev-issuer, para provar o fluxo de CD
 charts/dev-issuer               chart do emissor de tokens de dev (não é publicado)
 environments/dev/
   common.yaml                   values de todos os blocos (KUMI_ENV, OTel)
@@ -23,7 +22,6 @@ environments/dev/
   <bloco>/image.yaml            só a tag da imagem; escrito pelo CD
   infra/<release>.yaml          values das releases de infra (CloudNativePG, Postgres, Redpanda, Valkey, Vault, observabilidade)
   auth-kagi/<bloco>.yaml        overlay para os blocos validarem tokens do Kagi em vez do dev-issuer
-environments/sandbox/           overrides do app de sandbox
 bootstrap/Makefile              passos únicos num cluster novo
 ```
 
