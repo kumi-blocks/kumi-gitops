@@ -1,4 +1,4 @@
-# Dev mode: in memory, unsealed, root token kumi-dev-root, like the compose stack. postStart turns Transit
+# Dev mode: in memory and unsealed, like the compose stack. The root token comes from the vault-dev Secret. postStart turns Transit
 # on at every start, since a restart loses everything (Kagi creates its keys again on demand).
 global:
   enabled: true
@@ -10,15 +10,19 @@ server:
     tag: 1.21.4
   dev:
     enabled: true
-    devRootToken: kumi-dev-root
   postStart:
     - /bin/sh
     - -c
     - >-
       for i in $(seq 1 30); do
-      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=kumi-dev-root vault status >/dev/null 2>&1 && break; sleep 1; done;
-      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=kumi-dev-root vault secrets list | grep -q '^transit/' ||
-      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=kumi-dev-root vault secrets enable transit
+      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=$KUMI_VAULT_DEV_TOKEN vault status >/dev/null 2>&1 && break; sleep 1; done;
+      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=$KUMI_VAULT_DEV_TOKEN vault secrets list | grep -q '^transit/' ||
+      VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=$KUMI_VAULT_DEV_TOKEN vault secrets enable transit
+  # The server command runs in a shell, so the flag reads the token from the Secret; it overrides the chart's
+  # VAULT_DEV_ROOT_TOKEN_ID default.
+  extraArgs: -dev-root-token-id=${KUMI_VAULT_DEV_TOKEN}
+  extraSecretEnvironmentVars:
+    - {envName: KUMI_VAULT_DEV_TOKEN, secretName: vault-dev, secretKey: root-token}
   dataStorage:
     enabled: false
   resources:

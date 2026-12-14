@@ -6,16 +6,12 @@ config:
   TENANCY_HASHIRA_URL: http://platform-hashira-tenants-api:8080
   TENANCY_HASHIRA_TOKEN_URL: http://dev-issuer:8085/oauth2/token
   TENANCY_HASHIRA_CLIENT_ID: core-kura
-secretEnv:
-  DATABASE_URL: postgres://kura_app:kura_app@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
-  TENANCY_HASHIRA_CLIENT_SECRET: dev-only
+# DATABASE_URL and TENANCY_HASHIRA_CLIENT_SECRET.
+existingSecret: core-kura-env
 components:
   partitions-worker:
-    secretEnv:
-      KURA_PARTITIONS_DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
+    existingSecret: core-kura-admin
   provisioner-worker:
-    secretEnv:
-      KURA_PROVISIONER_DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
+    existingSecret: core-kura-admin
 migrations:
-  secretEnv:
-    DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
+  existingSecret: core-kura-db-owner

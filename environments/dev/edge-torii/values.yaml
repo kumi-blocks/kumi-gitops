@@ -7,8 +7,7 @@ config:
   TENANCY_HASHIRA_CLIENT_ID: edge-torii
   TORII_STATIC_TENANTS_FILE: /config/torii-tenants.yaml
   TORII_VALKEY_ADDR: valkey.kumi-infra.svc.cluster.local:6379
-secretEnv:
-  TENANCY_HASHIRA_CLIENT_SECRET: dev-only
+existingSecret: edge-torii-env
 files:
   torii-tenants.yaml: |
     tenants:

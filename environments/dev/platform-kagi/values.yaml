@@ -9,66 +9,19 @@ config:
   DATABASE_USER: kagi_app
   DATABASE_MIGRATION_USER: kumi
   KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
-secretEnv:
-  DATABASE_PASSWORD: kagi_app
-  DATABASE_MIGRATION_PASSWORD: kumi
-  KAGI_VAULT_TOKEN: kumi-dev-root
+# DATABASE_PASSWORD, DATABASE_MIGRATION_PASSWORD and KAGI_VAULT_TOKEN.
+existingSecret: platform-kagi-env
 components:
   auth-api:
     config:
-      KAGI_BOOTSTRAP_FILE: /config/kagi-bootstrap.yaml
+      KAGI_BOOTSTRAP_FILE: /etc/kagi/kagi-bootstrap.yaml
       KAGI_WEBAUTHN_RP_ID: localhost
       KAGI_WEBAUTHN_ALLOWED_ORIGINS: http://localhost:8110
     expose:
       enabled: true
-    files:
-      kagi-bootstrap.yaml: |
-        clients:
-          - client_id: "01990000-0000-7000-8000-00000000000a.admin"
-            secret: dev-acme-admin
-            name: Acme admin
-            grant_types: [client_credentials]
-            scopes: [kagi:clients:read, kagi:clients:write, kagi:keys:read, kagi:keys:write, kagi:roles:read, kagi:roles:write, kagi:users:read, kagi:users:write, kagi:groups:read, kagi:groups:write, kagi:apps:read, kagi:apps:write, kagi:policies:read, kagi:policies:write, kagi:decisions:read]
-          - client_id: "01990000-0000-7000-8000-00000000000a.ledger-app"
-            secret: dev-acme-ledger
-            name: Acme ledger app
-            grant_types: [client_credentials]
-            scopes: [ledger:ledgers:read, ledger:ledgers:write, ledger:assets:read, ledger:assets:write, ledger:accounts:read, ledger:accounts:write, ledger:balances:read, ledger:transactions:read, ledger:transactions:write]
-          - client_id: "01990000-0000-7000-8000-00000000000a.console"
-            type: public
-            name: Acme console
-            grant_types: [authorization_code]
-            scopes: [openid, ledger:ledgers:read, ledger:balances:read, ledger:transactions:read]
-            redirect_uris: ["http://localhost:3000/callback"]
-          - client_id: "01990000-0000-7000-8000-00000000000b.ledger-app"
-            secret: dev-globex-ledger
-            name: Globex ledger app
-            grant_types: [client_credentials]
-            scopes: [ledger:ledgers:read, ledger:ledgers:write]
-          - client_id: "01990000-0000-7000-8000-000000000001.tenancy-resolver"
-            secret: dev-platform-tenancy
-            name: Platform tenancy resolver
-            grant_types: [client_credentials]
-            scopes: [hashira:placement:read]
-          - client_id: "01990000-0000-7000-8000-000000000001.edge-torii"
-            secret: dev-platform-edge
-            name: Platform edge (Torii entitlements)
-            grant_types: [client_credentials]
-            scopes: [hashira:entitlements:read]
-        roles:
-          - tenant_id: "01990000-0000-7000-8000-00000000000a"
-            name: console-reader
-            scopes: [ledger:ledgers:read, ledger:balances:read, ledger:transactions:read]
-          - tenant_id: "01990000-0000-7000-8000-00000000000a"
-            name: tenant-admin
-            scopes: [kagi:roles:read, kagi:roles:write, kagi:users:read, kagi:users:write, kagi:groups:read, kagi:groups:write, kagi:apps:read, kagi:apps:write, kagi:policies:read, ledger:ledgers:read, ledger:balances:read, ledger:transactions:read]
-        users:
-          - tenant_id: "01990000-0000-7000-8000-00000000000a"
-            username: acme-operator
-            password: dev-acme-operator
-            roles: [console-reader]
-          - tenant_id: "01990000-0000-7000-8000-00000000000a"
-            username: acme-admin
-            password: dev-acme-admin-password
-            roles: [tenant-admin]
-            totp_secret: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+    # The client and user fixtures (with their secrets) come from the platform-kagi-bootstrap Secret.
+    extraVolumes:
+      - name: bootstrap
+        secret: {secretName: platform-kagi-bootstrap}
+    extraVolumeMounts:
+      - {name: bootstrap, mountPath: /etc/kagi, readOnly: true}

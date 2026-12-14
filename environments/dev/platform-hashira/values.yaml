@@ -2,12 +2,10 @@ config:
   AUTH_JWKS_URL: http://dev-issuer:8085/.well-known/jwks.json
   AUTH_ISSUER: http://dev-issuer:8085
   KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
-secretEnv:
-  DATABASE_URL: postgres://hashira_app:hashira_app@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/hashira?sslmode=disable
+existingSecret: platform-hashira-env
 components:
   tenants-api:
     expose:
       enabled: true
 migrations:
-  secretEnv:
-    DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/hashira?sslmode=disable
+  existingSecret: platform-hashira-db-owner

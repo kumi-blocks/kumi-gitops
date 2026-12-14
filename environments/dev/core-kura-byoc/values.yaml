@@ -1,0 +1,28 @@
+# core-kura alone, as a customer install (BYOC, TENANCY_MODE=single) would run it: no infra of its own,
+# endpoints passed in, secrets from existing Secrets (what External Secrets would create). Here it points at
+# the dev Postgres and Redpanda from another namespace. Redpanda is shared with the main install, so the
+# relay and the projector stay off: a real BYOC install has its own broker and turns them on.
+global:
+  environment: dev
+  imagePullSecrets: [ghcr-pull]
+config:
+  TENANCY_SOURCE: static
+  TENANCY_MODE: single
+  TENANCY_TENANT_ID: 01990000-0000-7000-8000-0000000000ff
+  TENANCY_SCHEMA: kura_byoc
+  AUTH_JWKS_URL: http://dev-issuer.kumi.svc.cluster.local:8085/.well-known/jwks.json
+  AUTH_ISSUER: http://dev-issuer:8085
+  KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
+  KAFKA_GROUP_SUFFIX: -byoc
+existingSecret: kura-byoc-app
+components:
+  outbox-worker:
+    enabled: false
+  projector-worker:
+    enabled: false
+  provisioner-worker:
+    enabled: false
+  partitions-worker:
+    existingSecret: kura-byoc-admin
+migrations:
+  existingSecret: kura-byoc-migrate

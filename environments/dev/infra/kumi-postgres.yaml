@@ -1,8 +1,9 @@
-# Same roles and passwords as the compose stack, so the root tools keep working. Dev only.
+# The role passwords are in Secrets that make dev-secrets creates (kumi-pg-dev-<role>); no password here.
 clusterName: kumi-pg
 instances: 1
 imageName: ghcr.io/cloudnative-pg/postgresql:18.7-system-trixie
 # Anonymous pulls from ghcr.io get throttled (403); pull with the same token as the Kumi images.
+imagePullSecrets: [ghcr-pull]
 storage:
   size: 5Gi
 resources:
@@ -12,11 +13,11 @@ owner:
   name: kumi
   database: kumi
   superuser: true
-  password: kumi
+  existingSecret: kumi-pg-dev-kumi
 roles:
-  - {name: kura_app, password: kura_app}
-  - {name: hashira_app, password: hashira_app}
-  - {name: kagi_app, password: kagi_app}
+  - {name: kura_app, existingSecret: kumi-pg-dev-kura-app}
+  - {name: hashira_app, existingSecret: kumi-pg-dev-hashira-app}
+  - {name: kagi_app, existingSecret: kumi-pg-dev-kagi-app}
 databases:
   - {name: kumi, connect: [kura_app]}
   - {name: hashira, connect: [hashira_app]}

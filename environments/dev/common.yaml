@@ -1,6 +1,7 @@
 # Every Kumi release in the dev environment.
 global:
   environment: dev
+  imagePullSecrets: [ghcr-pull]
   otel:
     endpoint: http://otel-collector.kumi-observability.svc.cluster.local:4318
 config:
