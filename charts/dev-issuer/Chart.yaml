@@ -1,0 +1,10 @@
+apiVersion: v2
+name: dev-issuer
+description: "Dev-only JWT issuer (tools/dev-issuer): the JWKS that `make token` tokens verify against. Never installed outside the dev environment."
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+dependencies:
+  - name: kumi-common
+    version: 0.1.0
+    repository: oci://ghcr.io/kumi-labs/charts

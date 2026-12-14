@@ -1,0 +1,52 @@
+# An ApplicationSet only so the Kafka external listener can advertise the node address without writing it here:
+# it comes from the annotation kumi.dev/node-ip on the dev cluster Secret, which bootstrap/Makefile writes.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: dev-redpanda
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            kumi.dev/environment: dev
+  template:
+    metadata:
+      name: dev-redpanda
+    spec:
+      project: kumi
+      sources:
+        - repoURL: https://charts.redpanda.com
+          chart: redpanda
+          targetRevision: 26.3.2
+          helm:
+            releaseName: redpanda
+            valueFiles:
+              - $values/environments/dev/infra/redpanda.yaml
+            parameters:
+              - name: external.addresses[0]
+                value: '{{ index .metadata.annotations "kumi.dev/node-ip" }}'
+        - repoURL: git@github.com:kumi-labs/kumi-gitops.git
+          targetRevision: develop
+          ref: values
+      destination:
+        server: '{{ .server }}'
+        namespace: kumi-infra
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

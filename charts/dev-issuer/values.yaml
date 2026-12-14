@@ -1,0 +1,59 @@
+nameOverride: ""
+
+global:
+  imageRegistry: ghcr.io/kumi-labs
+  imagePullSecrets: []
+  environment: ""
+  otel:
+    endpoint: ""
+
+image:
+  repository: dev-issuer
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+config:
+  DEV_ISSUER_ISSUER: http://dev-issuer:8085
+  DEV_ISSUER_AUDIENCE: kura
+
+secretEnv: {}
+existingSecret: ""
+files: {}
+
+networkPolicy:
+  enabled: false
+  from: []
+  probeCIDRs: []
+
+componentDefaults: {}
+
+components:
+  api:
+    fullnameOverride: dev-issuer
+    ports:
+      - {name: http, containerPort: 8085}
+    probes:
+      startup:
+        httpGet: {path: /healthz, port: http}
+      liveness:
+        httpGet: {path: /healthz, port: http}
+      readiness:
+        httpGet: {path: /healthz, port: http}
+    service:
+      ports:
+        - {name: http, port: 8085, targetPort: http}
+    expose:
+      enabled: false
+      type: LoadBalancer
+      ports:
+        - {name: http, port: 8085, targetPort: http}
+    resources:
+      requests: {cpu: 10m, memory: 16Mi}
+      limits: {cpu: 200m, memory: 64Mi}

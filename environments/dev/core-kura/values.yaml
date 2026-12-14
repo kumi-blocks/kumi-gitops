@@ -1,0 +1,21 @@
+config:
+  TENANCY_TENANTS: 01990000-0000-7000-8000-00000000000a=tenant_acme,01990000-0000-7000-8000-00000000000b=tenant_globex
+  AUTH_JWKS_URL: http://dev-issuer:8085/.well-known/jwks.json
+  AUTH_ISSUER: http://dev-issuer:8085
+  KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
+  TENANCY_HASHIRA_URL: http://platform-hashira-tenants-api:8080
+  TENANCY_HASHIRA_TOKEN_URL: http://dev-issuer:8085/oauth2/token
+  TENANCY_HASHIRA_CLIENT_ID: core-kura
+secretEnv:
+  DATABASE_URL: postgres://kura_app:kura_app@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
+  TENANCY_HASHIRA_CLIENT_SECRET: dev-only
+components:
+  partitions-worker:
+    secretEnv:
+      KURA_PARTITIONS_DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
+  provisioner-worker:
+    secretEnv:
+      KURA_PROVISIONER_DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable
+migrations:
+  secretEnv:
+    DATABASE_URL: postgres://kumi:kumi@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/kumi?sslmode=disable

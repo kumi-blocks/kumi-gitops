@@ -1,0 +1,6 @@
+image:
+  tag: dev-2ef74ec
+components:
+  envoy:
+    image:
+      tag: dev-2ef74ec

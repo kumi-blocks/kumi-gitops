@@ -1,0 +1,23 @@
+config:
+  AUTH_JWKS_URL: http://dev-issuer:8085/.well-known/jwks.json
+  AUTH_ISSUER: http://dev-issuer:8085
+  KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
+  TENANCY_HASHIRA_URL: http://platform-hashira-tenants-api:8080
+  TENANCY_HASHIRA_TOKEN_URL: http://dev-issuer:8085/oauth2/token
+  TENANCY_HASHIRA_CLIENT_ID: edge-torii
+  TORII_STATIC_TENANTS_FILE: /config/torii-tenants.yaml
+  TORII_VALKEY_ADDR: valkey.kumi-infra.svc.cluster.local:6379
+secretEnv:
+  TENANCY_HASHIRA_CLIENT_SECRET: dev-only
+files:
+  torii-tenants.yaml: |
+    tenants:
+      - id: 01990000-0000-7000-8000-00000000000a
+        modules: [kura]
+        rate_limit: {plan: standard, requests_per_second: 50, burst: 100}
+      - id: 01990000-0000-7000-8000-00000000000b
+        modules: [kura]
+        rate_limit: {plan: standard, requests_per_second: 50, burst: 100}
+      - id: 01990000-0000-7000-8000-0000000000ff
+        modules: [kura]
+        rate_limit: {plan: standard, requests_per_second: 50, burst: 100}

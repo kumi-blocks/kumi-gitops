@@ -1,0 +1,65 @@
+# Argo CD for a single small node (dev: 8 CPU, ~7.5 GB shared with the whole stack).
+# No SSO (Dex), no notifications, one replica each. The UI listens on the node at 8180 (HTTP) via servicelb.
+global:
+  domain: ""
+
+crds:
+  keep: true
+
+configs:
+  params:
+    server.insecure: true
+    controller.status.processors: 10
+    controller.operation.processors: 5
+    reposerver.parallelism.limit: 2
+  cm:
+    admin.enabled: true
+    exec.enabled: false
+    statusbadge.enabled: false
+    timeout.reconciliation: 180s
+    resource.customizations.health.argoproj.io_Application: |
+      hs = {}
+      hs.status = "Progressing"
+      hs.message = ""
+      if obj.status ~= nil and obj.status.health ~= nil then
+        hs.status = obj.status.health.status
+        if obj.status.health.message ~= nil then
+          hs.message = obj.status.health.message
+        end
+      end
+      return hs
+
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+controller:
+  resources:
+    requests: {cpu: 100m, memory: 384Mi}
+    limits: {memory: 1Gi}
+
+repoServer:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+
+server:
+  resources:
+    requests: {cpu: 25m, memory: 96Mi}
+    limits: {memory: 256Mi}
+  service:
+    type: LoadBalancer
+    servicePortHttp: 8180
+    servicePortHttps: 8181
+
+applicationSet:
+  resources:
+    requests: {cpu: 10m, memory: 48Mi}
+    limits: {memory: 192Mi}
+
+redis:
+  resources:
+    requests: {cpu: 10m, memory: 32Mi}
+    limits: {memory: 128Mi}

@@ -1,0 +1,7 @@
+config:
+  AUTH_JWKS_URL: http://platform-kagi-auth-api:8080/oauth2/jwks
+  AUTH_ISSUER: http://platform-kagi-auth-api:8080
+  TENANCY_HASHIRA_TOKEN_URL: http://platform-kagi-auth-api:8080/oauth2/token
+  TENANCY_HASHIRA_CLIENT_ID: 01990000-0000-7000-8000-000000000001.edge-torii
+secretEnv:
+  TENANCY_HASHIRA_CLIENT_SECRET: dev-platform-edge

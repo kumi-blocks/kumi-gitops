@@ -1,0 +1,84 @@
+# Kumi rules: same groups as deploy/observability/prometheus/rules in the workspace (kura-partitions).
+server:
+  extraFlags:
+  - web.enable-lifecycle
+  - web.enable-otlp-receiver
+  retention: 7d
+  persistentVolume:
+    enabled: true
+    size: 5Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 192Mi
+    limits:
+      cpu: '1'
+      memory: 768Mi
+  service:
+    type: LoadBalancer
+    servicePort: 9090
+configmapReload:
+  prometheus:
+    enabled: true
+alertmanager:
+  enabled: false
+kube-state-metrics:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+serverFiles:
+  alerting_rules.yml:
+    groups:
+    - name: kura-partitions
+      rules:
+      - alert: KuraPartitionHorizonShort
+        expr: min by (schema, table) (kura_partition_horizon_months) < 3
+        for: 1h
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: '{{ $labels.schema }}.{{ $labels.table }} has monthly partitions for only {{ $value }} months ahead'
+          runbook: services/core-kura/README.md#partições-mensais
+      - alert: KuraPartitionMetricsAbsent
+        expr: absent_over_time(kura_partition_horizon_months[30m])
+        for: 15m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: 'No kura_partition_horizon_months for 30m: the core-kura partitions worker is not running or not exporting'
+          runbook: services/core-kura/README.md#partições-mensais
+      - alert: KuraPartitionMaintenanceStale
+        expr: "time() - max(kura_partition_last_success_timestamp_seconds) > 2 * 86400 or (\n  absent_over_time(kura_partition_last_success_timestamp_seconds[2d])\n  and on () present_over_time(kura_partition_horizon_months[2d]\
+          \ offset 2d)\n)"
+        for: 15m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: The partitions worker has not finished a run without errors in 2 days (2 x KURA_PARTITION_INTERVAL)
+          runbook: services/core-kura/README.md#partições-mensais
+      - alert: KuraPartitionDefaultHasRows
+        expr: max by (schema, table) (kura_partition_default_rows) > 0
+        for: 10m
+        labels:
+          severity: critical
+          service: core-kura
+        annotations:
+          summary: '{{ $labels.schema }}.{{ $labels.table }} has {{ $value }} rows in its DEFAULT partition, which blocks creating their month'
+          runbook: services/core-kura/README.md#partições-mensais
+  prometheus.yml:
+    otlp:
+      promote_resource_attributes:
+      - service.name
+      - service.version
+      - deployment.environment.name
+      - kumi.run_mode
+    rule_files:
+    - /etc/config/recording_rules.yml
+    - /etc/config/alerting_rules.yml
+    - /etc/config/rules
+    - /etc/config/alerts

@@ -1,0 +1,56 @@
+# Same provisioning as deploy/compose/config/grafana in the workspace, with the in-cluster addresses.
+fullnameOverride: grafana
+service:
+  type: LoadBalancer
+  port: 3000
+persistence:
+  enabled: false
+resources:
+  requests: {cpu: 20m, memory: 96Mi}
+  limits: {cpu: 500m, memory: 384Mi}
+testFramework:
+  enabled: false
+grafana.ini:
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+  auth.anonymous:
+    enabled: true
+    org_role: Admin
+  auth:
+    disable_login_form: true
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prometheus
+        type: prometheus
+        access: proxy
+        url: http://prometheus-server.kumi-observability.svc.cluster.local:9090
+      - name: Loki
+        uid: loki
+        type: loki
+        access: proxy
+        url: http://loki.kumi-observability.svc.cluster.local:3100
+        jsonData:
+          derivedFields:
+            - name: trace_id
+              datasourceUid: tempo
+              matcherType: label
+              matcherRegex: trace_id
+              url: "$${__value.raw}"
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        access: proxy
+        url: http://tempo.kumi-observability.svc.cluster.local:3200
+        isDefault: true
+        jsonData:
+          tracesToLogsV2:
+            datasourceUid: loki
+            filterByTraceID: true
+            spanStartTimeShift: "-5m"
+            spanEndTimeShift: "5m"
+          serviceMap:
+            datasourceUid: prometheus

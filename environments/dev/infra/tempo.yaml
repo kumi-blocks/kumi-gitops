@@ -1,0 +1,18 @@
+fullnameOverride: tempo
+tempo:
+  reportingEnabled: false
+  streamOverHttpEnabled: true
+  retention: 72h
+  resources:
+    requests: {cpu: 20m, memory: 96Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+persistence:
+  enabled: true
+  size: 5Gi

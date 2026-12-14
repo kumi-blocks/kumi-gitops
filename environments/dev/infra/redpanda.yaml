@@ -1,0 +1,83 @@
+# Single broker for dev. The Kafka listener `external` is advertised on the node address
+# (the ApplicationSet sets external.addresses[0] from the cluster Secret annotation kumi.dev/node-ip) at 19092, so clients outside the cluster can reach it.
+fullnameOverride: redpanda
+statefulset:
+  replicas: 1
+  budget:
+    maxUnavailable: 1
+  additionalRedpandaCmdFlags:
+    - --default-log-level=warn
+tls:
+  enabled: false
+auth:
+  sasl:
+    enabled: false
+resources:
+  cpu:
+    cores: 1
+    overprovisioned: true
+  memory:
+    container:
+      max: 1536Mi
+    redpanda:
+      memory: 1Gi
+      reserveMemory: 100Mi
+storage:
+  persistentVolume:
+    enabled: true
+    size: 5Gi
+tuning:
+  tune_aio_events: false
+config:
+  cluster:
+    default_topic_replications: 1
+    auto_create_topics_enabled: false
+  node:
+    developer_mode: true
+external:
+  enabled: true
+  type: LoadBalancer
+listeners:
+  kafka:
+    port: 9092
+    tls:
+      enabled: false
+    external:
+      default:
+        port: 9094
+        advertisedPorts: [19092]
+        tls:
+          enabled: false
+  admin:
+    tls:
+      enabled: false
+    external:
+      default:
+        port: 9645
+        advertisedPorts: [9644]
+        tls:
+          enabled: false
+  schemaRegistry:
+    enabled: false
+    external:
+      default:
+        enabled: false
+  http:
+    enabled: false
+    external:
+      default:
+        enabled: false
+  rpc:
+    tls:
+      enabled: false
+console:
+  enabled: true
+  service:
+    type: LoadBalancer
+    port: 8088
+    targetPort: 8080
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+tests:
+  enabled: false
