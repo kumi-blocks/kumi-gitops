@@ -3,7 +3,7 @@ server:
   extraFlags:
   - web.enable-lifecycle
   - web.enable-otlp-receiver
-  retention: 7d
+  retention: 3d
   persistentVolume:
     enabled: true
     size: 5Gi
@@ -17,6 +17,13 @@ server:
   service:
     type: LoadBalancer
     servicePort: 9090
+# On k3s the kubelet /metrics endpoint serves the whole single-binary registry (apiserver, kine, controllers),
+# so these two jobs scraped the same ~72k control-plane series twice. Nothing here reads them (ADR-0022 A1).
+scrapeConfigs:
+  kubernetes-api-servers:
+    enabled: false
+  kubernetes-nodes:
+    enabled: false
 configmapReload:
   prometheus:
     enabled: true
