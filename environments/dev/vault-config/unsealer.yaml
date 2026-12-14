@@ -26,19 +26,21 @@ spec:
           args:
             - |
               while true; do
-                if vault status -format=json 2>/dev/null | grep -q '"sealed": true'; then
-                  vault operator unseal "$UNSEAL_KEY" >/dev/null && echo "unsealed $(date -u +%FT%TZ)"
+                if [ -s /unseal/key ] && vault status -format=json 2>/dev/null | grep -q '"sealed": true'; then
+                  vault operator unseal "$(cat /unseal/key)" >/dev/null && echo "unsealed $(date -u +%FT%TZ)"
                 fi
                 sleep 10
               done
           env:
             - {name: VAULT_ADDR, value: http://vault-0.vault-internal.kumi-infra.svc.cluster.local:8200}
-            - name: UNSEAL_KEY
-              valueFrom:
-                secretKeyRef: {name: vault-unseal, key: key, optional: true}
+          volumeMounts:
+            - {name: unseal, mountPath: /unseal, readOnly: true}
           securityContext:
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
           resources:
             requests: {cpu: 5m, memory: 16Mi}
             limits: {memory: 64Mi}
+      volumes:
+        - name: unseal
+          secret: {secretName: vault-unseal, optional: true}
