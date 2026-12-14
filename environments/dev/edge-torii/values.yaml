@@ -20,3 +20,6 @@ files:
       - id: 01990000-0000-7000-8000-0000000000ff
         modules: [kura]
         rate_limit: {plan: standard, requests_per_second: 50, burst: 100}
+      - id: 01990000-0000-7000-8000-00000000000c
+        modules: [hashira]
+        rate_limit: {plan: standard, requests_per_second: 50, burst: 100}

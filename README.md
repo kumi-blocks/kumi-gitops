@@ -150,7 +150,7 @@ TOKEN=$(make -s -C <workspace> token)
 curl -sk -H "Authorization: Bearer $TOKEN" https://$KUMI_DEV_HOST:8443/ledger/v1/ledgers
 ```
 
-O JWKS do `dev-issuer` só publica os tenants de `DEV_ISSUER_TENANTS` (`environments/dev/dev-issuer/values.yaml`); para testar um tenant novo, acrescente o id ali. O certificado do Envoy é autoassinado (`make -C bootstrap edge-cert`, com o IP do nó e `localhost` no SAN; `DEV_DNS=<nome>` acrescenta um nome) e fica em `kv/kumi/edge-envoy-tls`; o par de chaves fica em `bootstrap/.secrets/`.
+O JWKS do `dev-issuer` publica os tenants de `DEV_ISSUER_TENANTS` (`environments/dev/dev-issuer/values.yaml`) e, com `DEV_ISSUER_HASHIRA_URL`, os registrados no Hashira do dev, então um tenant criado no Hashira já recebe token pelo `POST /oauth2/token` com `tenant_id`. O tenant estático `…000c` do Torii é contratado só para `hashira`: o teste ponta a ponta (`kumi-tools/e2e`, ADR-0017) usa ele para o 403 `KUMI-0003`. O certificado do Envoy é autoassinado (`make -C bootstrap edge-cert`, com o IP do nó e `localhost` no SAN; `DEV_DNS=<nome>` acrescenta um nome) e fica em `kv/kumi/edge-envoy-tls`; o par de chaves fica em `bootstrap/.secrets/`.
 
 ### BYOC
 
