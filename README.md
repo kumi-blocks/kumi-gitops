@@ -61,13 +61,13 @@ O listener externo do Kafka anuncia o endereço do nó. Esse endereço não é e
 
 ## CD dos serviços
 
-Cada serviço chama o workflow reutilizável `kumi-tools/.github/workflows/cd.yml` depois do `ci-ok`, em PR para a `develop` e em push na `develop`:
+Cada serviço chama o workflow reutilizável `kumi-tools/.github/workflows/cd.yml` depois do `ci-ok`. Em PR, só constrói as imagens (sem publicar), para pegar erro de build; em push na `develop`, depois do merge:
 
 1. Build com o Dockerfile do repositório (segredo de build `github_token` com o token do App `kumi-labs-ci`, só leitura) e push para `ghcr.io/kumi-labs/<imagem>:<sha>` com o `GITHUB_TOKEN`.
 2. Commit da tag em `environments/dev/<bloco>/image.yaml` neste repositório, pelo GitHub App `kumi-labs-gitops` (Contents de escrita, instalado só aqui). Os runs do mesmo serviço não correm em paralelo, e um push recusado por não ser fast-forward é refeito sobre a `develop` nova.
 3. Espera, no runner self-hosted do ambiente de dev, o Application ficar `Synced` e `Healthy` na revisão do commit ou com todas as imagens novas rodando (outro commit pode ter entrado depois).
 
-Em PR, a tag é o sha do último commit do PR. O ambiente de dev fica com a versão do último PR ou merge que passou.
+O ambiente de dev roda só código com merge feito na `develop`: um PR não sobe para o dev. A verificação antes do merge é local ou no CI.
 
 Os charts saem do CI do `kumi-helm`: em push na `develop`, o job `publish` publica em `oci://ghcr.io/kumi-labs/charts` toda versão de chart que ainda não está lá. Para usar uma versão nova, suba o `targetRevision` do app em `apps/<ambiente>/` por PR.
 
