@@ -53,7 +53,7 @@ spec:
                 capabilities = ["update"]
               }
               path "transit/encrypt/kagi*" {
-                capabilities = ["update"]
+                capabilities = ["create", "update"]
               }
               path "transit/decrypt/kagi*" {
                 capabilities = ["update"]
