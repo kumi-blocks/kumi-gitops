@@ -96,7 +96,11 @@ Instala o Argo CD com `argocd/values.yaml`, cria o Secret do cluster, o certific
 
 ### Releases que já existiam
 
-Quando um Application assume uma release instalada antes com `helm upgrade --install`, o Argo CD aplica os mesmos recursos por cima e passa a rastreá-los. Os Secrets `sh.helm.release.v1.<release>.*` antigos ficam órfãos e podem ser apagados para o `helm list` não mostrar uma versão parada.
+Quando um Application assume uma release instalada antes com `helm upgrade --install`, o Argo CD aplica os mesmos recursos por cima e passa a rastreá-los. Crie o Application sem `automated`, confira `argocd app diff` e só então sincronize.
+
+O Helm 4 também aplica com server-side apply (field manager `helm`). Enquanto essa entrada existir em `metadata.managedFields`, um campo que sair do git continua no objeto, porque o `helm` ainda é dono dele, e o app aparece `Synced`. Depois de assumir uma release, remova a entrada `helm` de cada recurso do app (`kubectl patch --type=json` em `/metadata/managedFields/<i>`) e sincronize de novo. O mesmo vale para campos mudados à mão com `kubectl patch` (manager `kubectl-patch`).
+
+Os Secrets `sh.helm.release.v1.<release>.*` antigos ficam órfãos e podem ser apagados para o `helm list` não mostrar uma versão parada.
 
 ## Tarefas comuns
 
