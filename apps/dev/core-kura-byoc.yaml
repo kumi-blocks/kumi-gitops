@@ -18,6 +18,7 @@ spec:
         valueFiles:
           - $values/environments/dev/core-kura-byoc/values.yaml
           - $values/environments/dev/core-kura-byoc/image.yaml
+          - $values/environments/dev/auth-kagi/core-kura-byoc.yaml
     - repoURL: git@github.com:kumi-labs/kumi-gitops.git
       targetRevision: develop
       ref: values

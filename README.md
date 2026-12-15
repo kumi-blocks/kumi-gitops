@@ -17,13 +17,12 @@ apps/
   platform/external-secrets.yaml  External Secrets Operator
   dev/<release>.yaml            um Application por bloco e por release de infra no ambiente dev
   dev/core-kura-byoc.yaml       o Kura sozinho no namespace kura-byoc, como uma instalação de cliente (tag fixa, fora do CD)
-charts/dev-issuer               chart do emissor de tokens de dev (não é publicado)
 environments/dev/
   common.yaml                   values de todos os blocos (KUMI_ENV, OTel)
   <bloco>/values.yaml           values do bloco no ambiente
   <bloco>/image.yaml            só a tag da imagem; escrito pelo CD
   infra/<release>.yaml          values das releases de infra (CloudNativePG, Postgres, Redpanda, Valkey, Vault, observabilidade)
-  auth-kagi/<bloco>.yaml        overlay para os blocos validarem tokens do Kagi em vez do dev-issuer
+  auth-kagi/<bloco>.yaml        overlay que faz o bloco validar tokens do Kagi, o emissor do dev
   secrets/store.yaml            ClusterSecretStore kumi: de onde vêm os segredos do ambiente (Vault no dev)
   secrets/<namespace>/*.yaml    um ExternalSecret por Secret que os values nomeiam
   vault-config/                 ConfigMap e Job que configuram o Vault, e o unsealer só de dev
@@ -45,7 +44,6 @@ Os Applications têm `argocd.argoproj.io/sync-wave`, e o `argocd-cm` tem a checa
 | 10 | kumi-postgres, Redpanda, Valkey, Vault, Prometheus, Tempo, Loki, OTel Collector, Grafana |
 | 12 | configuração do Vault e unsealer |
 | 15 | ExternalSecrets |
-| 20 | dev-issuer |
 | 30 | platform-hashira, platform-kagi |
 | 40 | core-kura |
 | 50 | edge-torii (com o Envoy) |
@@ -130,7 +128,7 @@ kubectl --kubeconfig ~/.kube/kumi-dev.yaml -n argocd get secret argocd-initial-a
 | `cnpg-system` | CloudNativePG |
 | `kumi-infra` | kumi-postgres, redpanda (com o Console), valkey, vault |
 | `kumi-observability` | prometheus, tempo, loki, otel-collector, grafana |
-| `kumi` | dev-issuer, platform-hashira, platform-kagi, core-kura, edge-torii |
+| `kumi` | platform-hashira, platform-kagi, core-kura, edge-torii |
 | `kura-byoc` | core-kura sozinho, como um cliente BYOC |
 
 Todos os blocos ficam no namespace `kumi`: a configuração do Envoy (na imagem `edge-envoy`) usa nomes curtos de Service, como `core-kura-ledger-api:8080`.
@@ -143,9 +141,8 @@ Todas no IP do nó, por Services `LoadBalancer` do servicelb.
 |---|---|---|
 | 8180 | Argo CD (UI e API) | HTTP |
 | 8443 | Envoy (`edge-envoy`) | HTTPS, única entrada dos blocos |
-| 8085 | `dev-issuer` | JWKS e `/oauth2/token`, só dev |
 | 8100 / 8101 | Hashira API / admin | |
-| 8110 / 8111 | Kagi API / admin | OAuth 2.1 e OIDC |
+| 8110 / 8111 | Kagi API / admin | OAuth 2.1 e OIDC, emissor dos tokens do dev |
 | 5432 | Postgres (primário) | usuário `kumi`, bancos `kumi`, `hashira`, `kagi` |
 | 6379 | Valkey | |
 | 19092 | Kafka (Redpanda, listener externo) | anuncia o IP do nó |
@@ -159,7 +156,7 @@ Do Mac:
 ```bash
 psql "postgres://kumi:kumi@$KUMI_DEV_HOST:5432/kumi"
 rpk topic list -X brokers=$KUMI_DEV_HOST:19092
-TOKEN=$(make -s -C <workspace> token)
+TOKEN=$(make -s -C <workspace>/tools kagi-token KAGI_URL=http://$KUMI_DEV_HOST:8110 CLIENT_ID=01990000-0000-7000-8000-00000000000a.ledger-app CLIENT_SECRET=dev-acme-ledger SCOPE=ledger:ledgers:read)
 curl -sk -H "Authorization: Bearer $TOKEN" https://$KUMI_DEV_HOST:8443/ledger/v1/ledgers
 ```
 
@@ -171,7 +168,7 @@ kubectl --kubeconfig ~/.kube/kumi-dev.yaml -n kumi-observability port-forward sv
 
 O Console fica com `replicaCount: 0`. Para usá-lo, mude para 1 em `environments/dev/infra/redpanda.yaml` num PR e faça port-forward de `svc/redpanda-console` (porta 8088).
 
-O JWKS do `dev-issuer` publica os tenants de `DEV_ISSUER_TENANTS` (`environments/dev/dev-issuer/values.yaml`) e, com `DEV_ISSUER_HASHIRA_URL`, os registrados no Hashira do dev, então um tenant criado no Hashira já recebe token pelo `POST /oauth2/token` com `tenant_id`. O tenant estático `…000c` do Torii é contratado só para `hashira`: o teste ponta a ponta (`kumi-tools/e2e`, ADR-0017) usa ele para o 403 `KUMI-0003`. O certificado do Envoy é autoassinado (`make -C bootstrap edge-cert`, com o IP do nó e `localhost` no SAN; `DEV_DNS=<nome>` acrescenta um nome) e fica em `kv/kumi/edge-envoy-tls`; o par de chaves fica em `bootstrap/.secrets/`.
+Os blocos do dev confiam só no Kagi (`auth-kagi/<bloco>.yaml`, ADR-0021). O Kagi conhece os tenants estáticos de `TENANCY_TENANTS` (`environments/dev/platform-kagi/values.yaml`) e provisiona sozinho os tenants criados no Hashira (`HASHIRA_IDENTITY_BLOCK=kagi`). A primeira credencial de um tenant do Hashira sai de `POST /v1/tenants/{tenant_id}/admin-apps` no Kagi, com um token do tenant da plataforma com `kagi:tenants:write`. O `dev-issuer` e o `make token` ficam só no compose. O tenant estático `…000c` do Torii é contratado só para `hashira`: o teste ponta a ponta (`kumi-tools/e2e`, ADR-0017) usa ele para o 403 `KUMI-0003`. O certificado do Envoy é autoassinado (`make -C bootstrap edge-cert`, com o IP do nó e `localhost` no SAN; `DEV_DNS=<nome>` acrescenta um nome) e fica em `kv/kumi/edge-envoy-tls`; o par de chaves fica em `bootstrap/.secrets/`.
 
 ### BYOC
 
@@ -208,6 +205,6 @@ Os Secrets `sh.helm.release.v1.<release>.*` antigos ficam órfãos e podem ser a
 - **Mudar um value:** edite `environments/dev/<bloco>/values.yaml` e faça merge na `develop`.
 - **Subir a versão de um chart:** mude `targetRevision` em `apps/dev/<bloco>.yaml`.
 - **Voltar uma versão:** `git revert <commit da tag>` e push na `develop`.
-- **Usar o Kagi como emissor:** adicione `$values/environments/dev/auth-kagi/<bloco>.yaml` ao fim de `valueFiles` do bloco.
+- **Bloco novo que valida tokens:** adicione `$values/environments/dev/auth-kagi/<bloco>.yaml` ao fim de `valueFiles` do bloco: o emissor do dev é o Kagi.
 - **Novo bloco:** crie `apps/dev/<bloco>.yaml`, `environments/dev/<bloco>/values.yaml` e `image.yaml`, e o caller de CD no repositório do bloco.
 - **Novo ambiente:** registre o cluster com o label `kumi.dev/environment=<ambiente>`, crie `apps/<ambiente>/` e `environments/<ambiente>/` e inclua o diretório no `root`.

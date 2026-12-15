@@ -97,6 +97,17 @@ serverFiles:
         annotations:
           summary: The holds worker has not finished an expiry run without errors in 10 minutes
           runbook: services/core-kura/README.md#expiração-de-holds
+    - name: hashira-identity
+      rules:
+      - alert: HashiraIdentityBackfillStuck
+        expr: max(hashira_provisioning_detached_steps_overdue) > 0
+        for: 15m
+        labels:
+          severity: warning
+          service: platform-hashira
+        annotations:
+          summary: '{{ $value }} existing tenants still have no Kagi identity: Kagi does not answer the backfill provisioning'
+          runbook: services/platform-hashira/README.md
   prometheus.yml:
     otlp:
       promote_resource_attributes:

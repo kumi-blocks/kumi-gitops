@@ -19,6 +19,7 @@ spec:
           - $values/environments/dev/common.yaml
           - $values/environments/dev/platform-hashira/values.yaml
           - $values/environments/dev/platform-hashira/image.yaml
+          - $values/environments/dev/auth-kagi/platform-hashira.yaml
     - repoURL: git@github.com:kumi-labs/kumi-gitops.git
       targetRevision: develop
       ref: values

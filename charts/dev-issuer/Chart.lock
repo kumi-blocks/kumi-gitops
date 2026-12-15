@@ -1,6 +1,0 @@
-dependencies:
-- name: kumi-common
-  repository: oci://ghcr.io/kumi-labs/charts
-  version: 0.1.0
-digest: sha256:c625a9b664a6797164bd2217996661b1dadd517a93766e154d167b8893a236e4
-generated: "2026-12-14T15:26:13.726955-03:00"
