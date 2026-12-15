@@ -20,7 +20,7 @@ components:
   auth-api:
     runMode: all
     resources:
-      requests: {cpu: 100m, memory: 384Mi}
+      requests: {cpu: 100m, memory: 416Mi}
       limits: {cpu: 1500m, memory: 768Mi}
     config:
       JAVA_TOOL_OPTIONS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -Xmx256m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ReservedCodeCacheSize=48m
