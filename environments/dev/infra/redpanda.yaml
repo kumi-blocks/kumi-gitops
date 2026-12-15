@@ -3,6 +3,9 @@
 fullnameOverride: redpanda
 statefulset:
   replicas: 1
+  podTemplate:
+    spec:
+      priorityClassName: kumi-platform
   budget:
     maxUnavailable: 1
   additionalRedpandaCmdFlags:

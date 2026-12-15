@@ -26,6 +26,7 @@ server:
       }
       api_addr = "http://vault.kumi-infra.svc.cluster.local:8200"
       cluster_addr = "http://vault-0.vault-internal:8201"
+  priorityClassName: kumi-platform
   dataStorage:
     enabled: true
     size: 1Gi

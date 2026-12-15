@@ -4,6 +4,12 @@ server:
   - web.enable-lifecycle
   - web.enable-otlp-receiver
   retention: 3d
+  # GOMEMLIMIT at 75% of the limit makes the Go GC work harder before the OOM killer acts (ADR-0022).
+  env:
+  - name: GOGC
+    value: "50"
+  - name: GOMEMLIMIT
+    value: 576MiB
   persistentVolume:
     enabled: true
     size: 5Gi

@@ -5,6 +5,8 @@ installCRDs: true
 processClusterGenerator: false
 processPushSecret: false
 processClusterPushSecret: false
+# PriorityClass from environments/dev/guardrails (ADR-0022 E2).
+priorityClassName: kumi-platform
 resources:
   requests: {cpu: 10m, memory: 48Mi}
   limits: {memory: 192Mi}

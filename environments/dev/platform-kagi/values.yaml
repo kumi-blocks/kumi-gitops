@@ -12,9 +12,17 @@ config:
   KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
 # DATABASE_PASSWORD, DATABASE_MIGRATION_PASSWORD and KAGI_VAULT_TOKEN.
 existingSecret: platform-kagi-env
+# One JVM in dev (ADR-0022 A2): auth-api runs the API and the worker consumers (RUN_MODE=all keeps
+# kumi.worker.enabled on, so the provisioning and key-rotation consumers still read Redpanda). The image's
+# ENTRYPOINT already sets -XX:MaxRAMPercentage=75 and wins over JAVA_TOOL_OPTIONS, so the limit sets the heap.
 components:
   auth-api:
+    runMode: all
+    resources:
+      requests: {cpu: 100m, memory: 384Mi}
+      limits: {cpu: 1500m, memory: 768Mi}
     config:
+      JAVA_TOOL_OPTIONS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
       KAGI_BOOTSTRAP_FILE: /etc/kagi/kagi-bootstrap.yaml
       KAGI_WEBAUTHN_RP_ID: localhost
       KAGI_WEBAUTHN_ALLOWED_ORIGINS: http://localhost:8110
@@ -26,3 +34,5 @@ components:
         secret: {secretName: platform-kagi-bootstrap}
     extraVolumeMounts:
       - {name: bootstrap, mountPath: /etc/kagi, readOnly: true}
+  worker:
+    enabled: false

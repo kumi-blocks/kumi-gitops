@@ -3,9 +3,21 @@ config:
   AUTH_ISSUER: http://dev-issuer:8085
   KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
 existingSecret: platform-hashira-env
+# Fewer pods in dev (ADR-0022 A5): one worker runs the relay and the provisioning saga.
+componentDefaults:
+  resources:
+    requests: {cpu: 20m, memory: 24Mi}
 components:
   tenants-api:
     expose:
       enabled: true
+  outbox-worker:
+    enabled: false
+  provisioner-worker:
+    enabled: false
+  worker:
+    runMode: worker
+    config:
+      HASHIRA_WORKERS: relay,provisioner
 migrations:
   existingSecret: platform-hashira-db-owner

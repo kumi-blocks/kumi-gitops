@@ -1,0 +1,23 @@
+# Dev runs both Kura surfaces in ledger-api (ADR-0022 A5). Envoy still routes reads to core-kura-query-api,
+# so that name points at the ledger-api pods. Remove it with the dev override in core-kura/values.yaml.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-kura-query-api
+  namespace: kumi
+  labels:
+    app.kubernetes.io/name: core-kura
+    app.kubernetes.io/instance: core-kura
+    app.kubernetes.io/component: query-api
+    app.kubernetes.io/part-of: kumi
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: core-kura
+    app.kubernetes.io/instance: core-kura
+    app.kubernetes.io/component: ledger-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP

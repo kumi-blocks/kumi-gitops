@@ -23,6 +23,9 @@ spec:
     - repoURL: git@github.com:kumi-labs/kumi-gitops.git
       targetRevision: develop
       ref: values
+    - repoURL: git@github.com:kumi-labs/kumi-gitops.git
+      targetRevision: develop
+      path: environments/dev/core-kura/manifests
   destination:
     server: https://kubernetes.default.svc
     namespace: kumi

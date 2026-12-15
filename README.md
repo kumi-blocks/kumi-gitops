@@ -26,7 +26,7 @@ environments/dev/
   secrets/store.yaml            ClusterSecretStore kumi: de onde vêm os segredos do ambiente (Vault no dev)
   secrets/<namespace>/*.yaml    um ExternalSecret por Secret que os values nomeiam
   vault-config/                 ConfigMap e Job que configuram o Vault, e o unsealer só de dev
-  guardrails/                   LimitRange e ResourceQuota do namespace kumi (ADR-0022)
+  guardrails/                   LimitRange e ResourceQuota do namespace kumi e PriorityClasses do nó (ADR-0022)
 external-secrets/values.yaml    External Secrets Operator (chart external-secrets)
 bootstrap/                      passos únicos num cluster novo (Makefile e vault.sh)
 ```
@@ -57,6 +57,10 @@ O nó de dev é um só e é compartilhado por todos. No namespace `kumi`:
 - os requests do namespace somam no máximo 3Gi, e os limites no máximo 8Gi.
 
 Um bloco novo (Nagare, workers do M3) que não couber nisso falha no sync com `exceeded quota`. Nesse caso, ajuste os requests dele ou a cota em `environments/dev/guardrails/kumi-limits.yaml`, num PR.
+
+Sob pressão de memória, o kubelet despeja primeiro as prioridades mais baixas. Argo CD, External Secrets, Vault, o operador do CloudNativePG e o Redpanda usam a `PriorityClass` `kumi-platform`; cópias e ferramentas (instalações BYOC, consoles) devem usar `kumi-disposable`, que nunca preempta ninguém. Os blocos ficam sem classe (prioridade 0). As duas classes estão em `environments/dev/guardrails/priority-classes.yaml`.
+
+No dev, cada bloco roda com o mínimo de processos: o Kagi num processo só (`RUN_MODE=all`), o Kura numa API com as duas superfícies e num worker com todos os loops, e o Hashira num worker só. Produção mantém os componentes separados do chart. O Envoy continua chamando `core-kura-query-api`, que no dev aponta para os pods do `ledger-api` (`environments/dev/core-kura/manifests`).
 
 ### Migrações antes do rollout
 

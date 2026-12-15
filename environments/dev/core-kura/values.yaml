@@ -8,10 +8,33 @@ config:
   TENANCY_HASHIRA_CLIENT_ID: core-kura
 # DATABASE_URL and TENANCY_HASHIRA_CLIENT_SECRET.
 existingSecret: core-kura-env
+# Fewer pods in dev (ADR-0022 A5): one API with both surfaces and one worker with every loop. The worker
+# carries core-kura-admin (the partitions and provisioner URLs) for all its loops; production keeps them apart.
+# Envoy still calls core-kura-query-api: manifests/query-api-alias.yaml points that name at ledger-api.
+componentDefaults:
+  resources:
+    requests: {cpu: 20m, memory: 24Mi}
 components:
+  ledger-api:
+    config:
+      KURA_API_SURFACES: write,query
+  query-api:
+    enabled: false
+  outbox-worker:
+    enabled: false
+  projector-worker:
+    enabled: false
   partitions-worker:
-    existingSecret: core-kura-admin
+    enabled: false
   provisioner-worker:
+    enabled: false
+  holds-worker:
+    enabled: false
+  worker:
+    runMode: worker
     existingSecret: core-kura-admin
+    config:
+      KURA_WORKERS: relay,projector,partitions,provisioner,holds
+      DATABASE_APP_ROLE: kura_app
 migrations:
   existingSecret: core-kura-db-owner
