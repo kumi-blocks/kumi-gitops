@@ -35,8 +35,16 @@ config:
   cluster:
     default_topic_replications: 1
     auto_create_topics_enabled: false
+    # consumer_lag publishes redpanda_kafka_consumer_group_lag_max/_sum per group for the KumiConsumerGroupLagStuck alert (ADR-0023).
+    enable_consumer_group_metrics: [group, partition, consumer_lag]
   node:
     developer_mode: true
+service:
+  internal:
+    annotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9644"
+      prometheus.io/path: /public_metrics
 external:
   enabled: true
   type: LoadBalancer

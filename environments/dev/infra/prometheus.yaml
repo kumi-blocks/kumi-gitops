@@ -1,4 +1,4 @@
-# Kumi rules: same groups as deploy/observability/prometheus/rules in the workspace (kura-partitions, kura-holds).
+# Kumi rules: same groups as deploy/observability/prometheus/rules in the workspace (kura-partitions, kura-holds, hashira-identity, kumi-events).
 server:
   extraFlags:
   - web.enable-lifecycle
@@ -114,6 +114,31 @@ serverFiles:
         annotations:
           summary: '{{ $value }} existing tenants still have no Kagi identity: Kagi does not answer the backfill provisioning'
           runbook: services/platform-hashira/README.md
+    - name: kumi-events
+      rules:
+      - alert: KumiConsumerGroupLagStuck
+        expr: |
+          max by (redpanda_group) (redpanda_kafka_consumer_group_lag_max) > 0
+          and on (redpanda_group) max by (redpanda_group) (redpanda_kafka_consumer_group_consumers) > 0
+          and on (redpanda_group) sum by (redpanda_group) (changes(redpanda_kafka_consumer_group_committed_offset[10m])) == 0
+        for: 5m
+        labels:
+          severity: critical
+          service: kumi-events
+        annotations:
+          summary: '{{ $labels.redpanda_group }} has a consumer and lag {{ $value }}, but committed no offset in 15 minutes'
+          runbook: libs/kumi-events/README.md#java-kumi-events-spring-boot-starter
+      - alert: KumiConsumerGroupWithoutConsumers
+        expr: |
+          max by (redpanda_group) (redpanda_kafka_consumer_group_lag_max) > 0
+          and on (redpanda_group) max by (redpanda_group) (redpanda_kafka_consumer_group_consumers) == 0
+        for: 15m
+        labels:
+          severity: warning
+          service: kumi-events
+        annotations:
+          summary: '{{ $labels.redpanda_group }} has lag {{ $value }} and no consumer for 15 minutes'
+          runbook: libs/kumi-events/README.md#java-kumi-events-spring-boot-starter
   prometheus.yml:
     otlp:
       promote_resource_attributes:
