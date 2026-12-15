@@ -150,10 +150,8 @@ Todas no IP do nó, por Services `LoadBalancer` do servicelb.
 | 6379 | Valkey | |
 | 19092 | Kafka (Redpanda, listener externo) | anuncia o IP do nó |
 | 9644 | Admin API do Redpanda | |
-| 8088 | Redpanda Console | |
 | 8200 | Vault (API e UI) | |
 | 3000 | Grafana | anônimo como Admin |
-| 9090 | Prometheus | |
 | 4317 / 4318 | OTLP gRPC / HTTP | para processos rodando fora do cluster |
 
 Do Mac:
@@ -165,6 +163,14 @@ TOKEN=$(make -s -C <workspace> token)
 curl -sk -H "Authorization: Bearer $TOKEN" https://$KUMI_DEV_HOST:8443/ledger/v1/ledgers
 ```
 
+O Prometheus e o Redpanda Console não têm porta no nó (ADR-0022): as métricas aparecem pelo Grafana. Para acessar direto, use port-forward com o kubeconfig do dev:
+
+```bash
+kubectl --kubeconfig ~/.kube/kumi-dev.yaml -n kumi-observability port-forward svc/prometheus-server 9090:9090
+```
+
+O Console fica com `replicaCount: 0`. Para usá-lo, mude para 1 em `environments/dev/infra/redpanda.yaml` num PR e faça port-forward de `svc/redpanda-console` (porta 8088).
+
 O JWKS do `dev-issuer` publica os tenants de `DEV_ISSUER_TENANTS` (`environments/dev/dev-issuer/values.yaml`) e, com `DEV_ISSUER_HASHIRA_URL`, os registrados no Hashira do dev, então um tenant criado no Hashira já recebe token pelo `POST /oauth2/token` com `tenant_id`. O tenant estático `…000c` do Torii é contratado só para `hashira`: o teste ponta a ponta (`kumi-tools/e2e`, ADR-0017) usa ele para o 403 `KUMI-0003`. O certificado do Envoy é autoassinado (`make -C bootstrap edge-cert`, com o IP do nó e `localhost` no SAN; `DEV_DNS=<nome>` acrescenta um nome) e fica em `kv/kumi/edge-envoy-tls`; o par de chaves fica em `bootstrap/.secrets/`.
 
 ### BYOC
@@ -173,7 +179,7 @@ O JWKS do `dev-issuer` publica os tenants de `DEV_ISSUER_TENANTS` (`environments
 
 ### Recursos
 
-O nó tem cerca de 7,5 GB de RAM e 8 CPUs. Cada componente tem requests baixos (5-100m, 16-512Mi) e limites que cabem juntos: o Argo CD pede cerca de 700 MiB, o ESO cerca de 110 MiB e o Vault 96 MiB. O Redpanda usa 1 core e 1 GiB, o Kagi 512-768Mi, e Postgres, Loki, Tempo e Prometheus usam 5Gi de disco cada (local-path).
+O nó tem cerca de 7,5 GB de RAM e 8 CPUs. Cada componente tem requests baixos (5-100m, 16-512Mi) e limites que cabem juntos: o Argo CD pede cerca de 700 MiB, o ESO cerca de 110 MiB e o Vault 96 MiB. O Redpanda usa 1 core e 768Mi (512M para o Seastar), o Kagi 512-768Mi, e Postgres, Loki, Tempo e Prometheus usam 5Gi de disco cada (local-path).
 
 ### Cluster novo
 

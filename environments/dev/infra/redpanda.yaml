@@ -70,10 +70,12 @@ listeners:
   rpc:
     tls:
       enabled: false
+# Off by default (ADR-0022 A8): set replicaCount to 1 in a PR, or `kubectl port-forward` once it runs.
 console:
   enabled: true
+  replicaCount: 0
   service:
-    type: LoadBalancer
+    type: ClusterIP
     port: 8088
     targetPort: 8080
   resources:

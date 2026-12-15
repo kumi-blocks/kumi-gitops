@@ -15,7 +15,7 @@ server:
       cpu: '1'
       memory: 768Mi
   service:
-    type: LoadBalancer
+    type: ClusterIP
     servicePort: 9090
 # On k3s the kubelet /metrics endpoint serves the whole single-binary registry (apiserver, kine, controllers),
 # so these two jobs scraped the same ~72k control-plane series twice. Nothing here reads them (ADR-0022 A1).
