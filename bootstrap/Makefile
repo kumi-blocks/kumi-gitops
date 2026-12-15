@@ -13,7 +13,7 @@ KUBECTL := kubectl --kubeconfig $(KUBECONFIG)
 NODE_IP = $(firstword $(shell $(KUBECTL) get nodes -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}'))
 comma := ,
 
-.PHONY: up argocd cluster root gitops-key ghcr-creds vault-init vault-seed dev-values edge-cert kagi-token status
+.PHONY: up argocd cluster root gitops-key ghcr-creds vault-init vault-seed dev-values nagare-values edge-cert nagare-sink-cert kagi-token nagare-token status
 
 up: argocd cluster root
 
@@ -80,6 +80,7 @@ vault-seed:
 		$(KUBECTL) get secret $$name -n $$ns -o json | jq -c '.data | map_values(@base64d)' | $(VAULT) put $$ns/$$name; \
 	done
 	@$(VAULT) kagi-token
+	@$(VAULT) nagare-token
 
 # Dev values for a fresh cluster: the same throwaway credentials as the compose stack (the local profiles and
 # tools expect them). Override any of them from the environment.
@@ -88,6 +89,8 @@ KURA_APP_PASSWORD ?= kura_app
 HASHIRA_APP_PASSWORD ?= hashira_app
 KAGI_APP_PASSWORD ?= kagi_app
 KAGI_VAULT_TOKEN ?= kumi-dev-root
+NAGARE_APP_PASSWORD ?= nagare_app
+NAGARE_VAULT_TOKEN ?= kumi-dev-nagare
 DEV_ISSUER_CLIENT_SECRET ?= dev-only
 KAGI_TENANCY_CLIENT_SECRET ?= dev-platform-tenancy
 KAGI_EDGE_CLIENT_SECRET ?= dev-platform-edge
@@ -97,7 +100,7 @@ PG = postgres://$(1):$(2)@kumi-pg-rw.kumi-infra.svc.cluster.local:5432/$(3)?sslm
 PG_KURA := $(call PG,kura_app,$(KURA_APP_PASSWORD),kumi)
 PG_OWNER_KUMI := $(call PG,kumi,$(PG_OWNER_PASSWORD),kumi)
 
-dev-values: edge-cert
+dev-values: edge-cert nagare-values
 	@test -f "$(KAGI_BOOTSTRAP)" || { echo "missing $(KAGI_BOOTSTRAP); set WORKSPACE or KAGI_BOOTSTRAP" >&2; exit 1; }
 	@jq -n --arg p '$(PG_OWNER_PASSWORD)' '{username: "kumi", password: $$p}' | $(VAULT) put kumi-infra/kumi-pg-dev-kumi
 	@jq -n --arg p '$(KURA_APP_PASSWORD)' '{username: "kura_app", password: $$p}' | $(VAULT) put kumi-infra/kumi-pg-dev-kura-app
@@ -120,6 +123,24 @@ dev-values: edge-cert
 	@jq -n --arg p "$$(openssl rand -hex 16)" '{"admin-user": "admin", "admin-password": $$p}' | $(VAULT) put kumi-observability/grafana-admin
 	@$(VAULT) kagi-token
 
+# Nagare alone, for a cluster that already has the rest: its database role, env, migration owner, the webhook
+# sink certificate, the Transit key and the token.
+nagare-values: nagare-sink-cert
+	@jq -n --arg p '$(NAGARE_APP_PASSWORD)' '{username: "nagare_app", password: $$p}' | $(VAULT) put kumi-infra/kumi-pg-dev-nagare-app
+	@jq -n --arg d '$(call PG,nagare_app,$(NAGARE_APP_PASSWORD),nagare)' --arg t '$(NAGARE_VAULT_TOKEN)' \
+		'{DATABASE_URL: $$d, NAGARE_VAULT_TOKEN: $$t}' | $(VAULT) put kumi/platform-nagare-env
+	@jq -n --arg d '$(call PG,kumi,$(PG_OWNER_PASSWORD),nagare)' '{DATABASE_URL: $$d}' | $(VAULT) put kumi/platform-nagare-db-owner
+	@$(VAULT) nagare-token
+
+# Self-signed certificate of the dev webhook sink, which Nagare trusts through SSL_CERT_DIR. The key stays in
+# .secrets (gitignored), so a rerun keeps the same certificate.
+nagare-sink-cert:
+	@mkdir -p $(SECRETS)
+	@test -f $(SECRETS)/nagare-sink.crt || { openssl ecparam -name prime256v1 -genkey -noout -out $(SECRETS)/nagare-sink.key && \
+		openssl req -x509 -new -key $(SECRETS)/nagare-sink.key -days 365 -subj "/CN=nagare-webhook-sink" -out $(SECRETS)/nagare-sink.crt \
+		-addext "subjectAltName=DNS:nagare-webhook-sink,DNS:nagare-webhook-sink.kumi.svc,DNS:nagare-webhook-sink.kumi.svc.cluster.local"; }
+	@jq -n --rawfile c $(SECRETS)/nagare-sink.crt --rawfile k $(SECRETS)/nagare-sink.key '{"tls.crt": $$c, "tls.key": $$k}' | $(VAULT) put kumi/nagare-webhook-sink-tls
+
 # Self-signed certificate for Envoy, for the node address and localhost, into kv/kumi/edge-envoy-tls. The key
 # stays in .secrets (gitignored), so a rerun keeps the same certificate.
 edge-cert:
@@ -131,6 +152,9 @@ edge-cert:
 
 kagi-token:
 	@$(VAULT) kagi-token
+
+nagare-token:
+	@$(VAULT) nagare-token
 
 status:
 	@$(KUBECTL) get applications,applicationsets -n $(NS)

@@ -16,10 +16,12 @@ roles:
   - {name: kura_app, existingSecret: kumi-pg-dev-kura-app}
   - {name: hashira_app, existingSecret: kumi-pg-dev-hashira-app}
   - {name: kagi_app, existingSecret: kumi-pg-dev-kagi-app}
+  - {name: nagare_app, existingSecret: kumi-pg-dev-nagare-app}
 databases:
   - {name: kumi, connect: [kura_app]}
   - {name: hashira, connect: [hashira_app]}
   - {name: kagi, connect: [kagi_app]}
+  - {name: nagare, connect: [nagare_app]}
 expose:
   enabled: true
   type: LoadBalancer

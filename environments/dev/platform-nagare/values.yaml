@@ -1,0 +1,95 @@
+# Static tenants (acme and globex, the Kura ones, which Kagi also knows), so dev runs without the provisioner and
+# without a Hashira client. Tokens come from Kagi (auth-kagi/platform-nagare.yaml) with audience nagare.
+config:
+  TENANCY_SOURCE: static
+  TENANCY_MODE: shared
+  TENANCY_TENANTS: 01990000-0000-7000-8000-00000000000a=tenant_acme,01990000-0000-7000-8000-00000000000b=tenant_globex
+  KAFKA_BROKERS: redpanda.kumi-infra.svc.cluster.local:9092
+  NAGARE_VAULT_ADDRESS: http://vault.kumi-infra.svc.cluster.local:8200
+# DATABASE_URL and NAGARE_VAULT_TOKEN.
+existingSecret: platform-nagare-env
+# One pod in dev (ADR-0022 A5): the api also runs ingest, dispatch and cleanup.
+components:
+  api:
+    runMode: all
+    config:
+      NAGARE_WORKERS: ingest,dispatch,cleanup
+      # The only private address a subscription may point at: the webhook sink (manifests/webhook-sink.yaml).
+      NAGARE_EGRESS_ALLOW_CIDRS: 10.43.45.45/32
+      # Go adds the sink's self-signed certificate to the system roots.
+      SSL_CERT_DIR: /etc/nagare/ca
+    # Direct access on the local network, as for Hashira and Kagi, until edge-torii routes /webhooks.
+    expose:
+      enabled: true
+    resources:
+      requests: {cpu: 20m, memory: 48Mi}
+      limits: {cpu: 500m, memory: 192Mi}
+    extraVolumes:
+      - name: sink-ca
+        secret:
+          secretName: nagare-webhook-sink-tls
+          items:
+            - {key: tls.crt, path: sink.crt}
+    extraVolumeMounts:
+      - {name: sink-ca, mountPath: /etc/nagare/ca, readOnly: true}
+  delivery-worker:
+    enabled: false
+  provisioner-worker:
+    enabled: false
+# No internet in dev: the api delivers only to the webhook sink and reaches its own dependencies.
+egress:
+  components: [api]
+  internet:
+    enabled: false
+  to:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: nagare-webhook-sink
+      ports:
+        - {protocol: TCP, port: 8443}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kumi-infra
+          podSelector:
+            matchLabels:
+              cnpg.io/cluster: kumi-pg
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kumi-infra
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: redpanda
+      ports:
+        - {protocol: TCP, port: 9092}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kumi-infra
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vault
+      ports:
+        - {protocol: TCP, port: 8200}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: platform-kagi
+              app.kubernetes.io/component: auth-api
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kumi-observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: opentelemetry-collector
+      ports:
+        - {protocol: TCP, port: 4318}
+migrations:
+  existingSecret: platform-nagare-db-owner

@@ -44,7 +44,7 @@ Os Applications têm `argocd.argoproj.io/sync-wave`, e o `argocd-cm` tem a checa
 | 10 | kumi-postgres, Redpanda, Valkey, Vault, Prometheus, Tempo, Loki, OTel Collector, Grafana |
 | 12 | configuração do Vault e unsealer |
 | 15 | ExternalSecrets |
-| 30 | platform-hashira, platform-kagi |
+| 30 | platform-hashira, platform-kagi, platform-nagare (com o receptor de teste) |
 | 40 | core-kura |
 | 50 | edge-torii (com o Envoy) |
 
@@ -60,7 +60,7 @@ Um bloco novo (Nagare, workers do M3) que não couber nisso falha no sync com `e
 
 Sob pressão de memória, o kubelet despeja primeiro as prioridades mais baixas. Argo CD, External Secrets, Vault, o operador do CloudNativePG e o Redpanda usam a `PriorityClass` `kumi-platform`; cópias e ferramentas (instalações BYOC, consoles) devem usar `kumi-disposable`, que nunca preempta ninguém. Os blocos ficam sem classe (prioridade 0). As duas classes estão em `environments/dev/guardrails/priority-classes.yaml`.
 
-No dev, cada bloco roda com o mínimo de processos: o Kagi num processo só (`RUN_MODE=all`), o Kura numa API com as duas superfícies e num worker com todos os loops, e o Hashira num worker só. Produção mantém os componentes separados do chart. O Envoy continua chamando `core-kura-query-api`, que no dev aponta para os pods do `ledger-api` (`environments/dev/core-kura/manifests`).
+No dev, cada bloco roda com o mínimo de processos: o Kagi num processo só (`RUN_MODE=all`), o Kura numa API com as duas superfícies e num worker com todos os loops, o Hashira num worker só e o Nagare num pod só (`RUN_MODE=all` com ingest, dispatch e cleanup). Produção mantém os componentes separados do chart. O Envoy continua chamando `core-kura-query-api`, que no dev aponta para os pods do `ledger-api` (`environments/dev/core-kura/manifests`).
 
 ### Migrações antes do rollout
 
@@ -105,6 +105,7 @@ Os values só citam Secrets pelo nome (`existingSecret`); nenhum valor secreto f
 - **O Vault do dev é persistente** (raft num volume local-path de 1 GiB), então os segredos e as chaves Transit do Kagi sobrevivem a restart. O Job `vault-config` (a cada sync de `dev-vault-config`) liga os mounts `kv` e `transit`, o Kubernetes auth e as políticas `secrets-reader` e `kagi-transit`, sem apagar nada. O script e as políticas ficam no ConfigMap `vault-configure` (`environments/dev/vault-config/config.yaml`), não no Job: o Job é hook PostSync, e o Argo não compara hooks com o git, então mudar só o Job não deixa o app OutOfSync e nada roda. Mudando o ConfigMap, o app fica OutOfSync, o sync automático aplica e o Job roda de novo. Política nova ou alterada vai nesse arquivo.
 - **Unseal só de dev**: o `vault-unsealer` lê a chave Shamir do Secret `vault-unseal` e destrava o `vault-0` depois de cada restart, em até 10s. A chave e o token root (Secret `vault-root`) são criados pelo `make -C bootstrap vault-init` e ficam também em `bootstrap/.secrets/vault-init.json` (ignorado pelo git). Num ambiente real o Vault usa auto-unseal com o KMS da nuvem e não há chave no cluster.
 - **Kagi** autentica no Vault com o token `KAGI_VAULT_TOKEN` de `kv/kumi/platform-kagi-env` (o mesmo valor que o perfil `local` usa), criado pelo `make -C bootstrap kagi-token` com a política `kagi-transit` (só `transit/*/kagi*`: gerenciar chaves, assinar e verificar tokens, e cifrar/decifrar os segredos TOTP nas chaves `kagi-<tenant>-mfa`).
+- **Nagare** autentica no Vault com o token `NAGARE_VAULT_TOKEN` de `kv/kumi/platform-nagare-env`, criado pelo `make -C bootstrap nagare-token` com a política `nagare-transit` (só cifrar e decifrar em `transit/*/nagare-*`). O mesmo alvo cria a chave `nagare-webhook-secrets` com `derived=true`, que o Nagare não cria sozinho. `make -C bootstrap nagare-values` grava só os valores do Nagare num cluster que já tem o resto.
 - **Atualização do Vault**: o chart usa `OnDelete`. Depois de mudar `environments/dev/infra/vault.yaml`, apague o `vault-0`; o unsealer destrava o pod novo.
 
 Para mudar um segredo de dev, grave no Vault; o ESO atualiza o Secret em até 1h, ou na hora se você anotar o ExternalSecret com `force-sync=<qualquer valor>`:
@@ -132,10 +133,14 @@ kubectl --kubeconfig ~/.kube/kumi-dev.yaml -n argocd get secret argocd-initial-a
 | `cnpg-system` | CloudNativePG |
 | `kumi-infra` | kumi-postgres, redpanda (com o Console), valkey, vault |
 | `kumi-observability` | prometheus, tempo, loki, otel-collector, grafana |
-| `kumi` | platform-hashira, platform-kagi, core-kura, edge-torii |
+| `kumi` | platform-hashira, platform-kagi, platform-nagare, core-kura, edge-torii |
 | `kura-byoc` | core-kura sozinho, como um cliente BYOC |
 
 Todos os blocos ficam no namespace `kumi`: a configuração do Envoy (na imagem `edge-envoy`) usa nomes curtos de Service, como `core-kura-ledger-api:8080`.
+
+### Saída do Nagare no dev
+
+O dev não tem saída para a internet a partir do Nagare (`egress.internet.enabled: false`). Ele só fala com as próprias dependências (Postgres, Redpanda, Vault, Kagi e o coletor OTel) e com o `nagare-webhook-sink` (`environments/dev/platform-nagare/manifests`), um nginx que responde 204 em `https://nagare-webhook-sink/ok` e registra o `webhook-id` de cada entrega. `https://nagare-webhook-sink/flaky` responde 503 nos minutos 0 a 4 de cada dezena e 204 no resto, para ver a retentativa e o circuito voltarem. O Service tem o ClusterIP fixo `10.43.45.45`, o único endereço privado liberado no Nagare (`NAGARE_EGRESS_ALLOW_CIDRS`), e o certificado autoassinado dele (`make -C bootstrap nagare-sink-cert`, em `kv/kumi/nagare-webhook-sink-tls`) entra nas raízes do Nagare por `SSL_CERT_DIR`. Para conferir as entregas: `kubectl --kubeconfig ~/.kube/kumi-dev.yaml logs -n kumi deploy/nagare-webhook-sink`.
 
 ### Portas na rede local
 
@@ -147,7 +152,8 @@ Todas no IP do nó, por Services `LoadBalancer` do servicelb.
 | 8443 | Envoy (`edge-envoy`) | HTTPS, única entrada dos blocos |
 | 8100 / 8101 | Hashira API / admin | |
 | 8110 / 8111 | Kagi API / admin | OAuth 2.1 e OIDC, emissor dos tokens do dev |
-| 5432 | Postgres (primário) | usuário `kumi`, bancos `kumi`, `hashira`, `kagi` |
+| 8140 | Nagare API | direto, até o Torii rotear `/webhooks` |
+| 5432 | Postgres (primário) | usuário `kumi`, bancos `kumi`, `hashira`, `kagi`, `nagare` |
 | 6379 | Valkey | |
 | 19092 | Kafka (Redpanda, listener externo) | anuncia o IP do nó |
 | 9644 | Admin API do Redpanda | |

@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dev-platform-nagare
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "30"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io/background
+spec:
+  project: kumi
+  sources:
+    - repoURL: ghcr.io/kumi-labs/charts
+      chart: platform-nagare
+      targetRevision: 0.1.0-dev.7ae0a0c
+      helm:
+        releaseName: platform-nagare
+        valueFiles:
+          - $values/environments/dev/common.yaml
+          - $values/environments/dev/platform-nagare/values.yaml
+          - $values/environments/dev/platform-nagare/image.yaml
+          - $values/environments/dev/auth-kagi/platform-nagare.yaml
+    - repoURL: git@github.com:kumi-labs/kumi-gitops.git
+      targetRevision: develop
+      ref: values
+    - repoURL: git@github.com:kumi-labs/kumi-gitops.git
+      targetRevision: develop
+      path: environments/dev/platform-nagare/manifests
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kumi
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m

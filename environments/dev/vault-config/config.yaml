@@ -20,6 +20,7 @@ data:
       bound_service_account_namespaces="$READER_NAMESPACES" \
       policies=secrets-reader ttl=1h >/dev/null
     vault policy write kagi-transit /config/kagi-transit.hcl
+    vault policy write nagare-transit /config/nagare-transit.hcl
     vault auth tune -max-lease-ttl=87600h token/ >/dev/null
     echo "vault configured"
   secrets-reader.hcl: |
@@ -46,5 +47,12 @@ data:
       capabilities = ["create", "update"]
     }
     path "transit/decrypt/kagi*" {
+      capabilities = ["update"]
+    }
+  nagare-transit.hcl: |
+    path "transit/encrypt/nagare-*" {
+      capabilities = ["update"]
+    }
+    path "transit/decrypt/nagare-*" {
       capabilities = ["update"]
     }
