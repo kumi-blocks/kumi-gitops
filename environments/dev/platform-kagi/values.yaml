@@ -14,7 +14,8 @@ config:
 existingSecret: platform-kagi-env
 # One JVM in dev (ADR-0022 A2): auth-api runs the API and the worker consumers (RUN_MODE=all keeps
 # kumi.worker.enabled on, so the provisioning and key-rotation consumers still read Redpanda). The image's
-# ENTRYPOINT already sets -XX:MaxRAMPercentage=75 and wins over JAVA_TOOL_OPTIONS, so the limit sets the heap.
+# ENTRYPOINT sets -XX:MaxRAMPercentage=75, but -Xmx in JAVA_TOOL_OPTIONS overrides it, so the heap is capped at
+# 256m and gives memory back after a full GC (heap free ratios); MALLOC_ARENA_MAX keeps glibc arenas small (ADR-0025).
 components:
   auth-api:
     runMode: all
@@ -22,7 +23,8 @@ components:
       requests: {cpu: 100m, memory: 384Mi}
       limits: {cpu: 1500m, memory: 768Mi}
     config:
-      JAVA_TOOL_OPTIONS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k
+      JAVA_TOOL_OPTIONS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -Xmx256m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -XX:ReservedCodeCacheSize=48m
+      MALLOC_ARENA_MAX: "2"
       KAGI_BOOTSTRAP_FILE: /etc/kagi/kagi-bootstrap.yaml
       KAGI_WEBAUTHN_RP_ID: localhost
       KAGI_WEBAUTHN_ALLOWED_ORIGINS: http://localhost:8110
