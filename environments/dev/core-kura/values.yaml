@@ -30,11 +30,15 @@ components:
     enabled: false
   holds-worker:
     enabled: false
+  scheduler-worker:
+    enabled: false
+  closing-worker:
+    enabled: false
   worker:
     runMode: worker
     existingSecret: core-kura-admin
     config:
-      KURA_WORKERS: relay,projector,partitions,provisioner,holds
+      KURA_WORKERS: relay,projector,partitions,provisioner,holds,scheduler,closing
       DATABASE_APP_ROLE: kura_app
 migrations:
   existingSecret: core-kura-db-owner

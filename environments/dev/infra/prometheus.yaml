@@ -103,6 +103,54 @@ serverFiles:
         annotations:
           summary: The holds worker has not finished an expiry run without errors in 10 minutes
           runbook: services/core-kura/README.md#expiração-de-holds
+    - name: kura-scheduler
+      rules:
+      - alert: KuraScheduledOverdue
+        expr: max by (db_schema) (kura_scheduled_overdue_seconds) > 60
+        for: 5m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: '{{ $labels.db_schema }} has a scheduled transaction waiting {{ $value }}s past its execute_at'
+          runbook: services/core-kura/README.md#lançamentos-agendados
+      - alert: KuraSchedulerStale
+        expr: time() - max(kura_scheduler_last_success_timestamp_seconds) > 600 or absent_over_time(kura_scheduler_last_success_timestamp_seconds[15m])
+        for: 5m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: The scheduler worker has not finished a run without errors in 10 minutes
+          runbook: services/core-kura/README.md#lançamentos-agendados
+    - name: kura-closing
+      rules:
+      - alert: KuraDailyCloseLate
+        expr: max by (db_schema) (kura_daily_close_lag_seconds) > 3600
+        for: 5m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: '{{ $labels.db_schema }} has a ledger day due for its close for {{ $value }}s'
+          runbook: services/core-kura/README.md#fechamento-diário
+      - alert: KuraDailyCloseUnbalanced
+        expr: sum by (db_schema) (increase(kura_daily_close_unbalanced_total[15m])) > 0
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: '{{ $labels.db_schema }} closed a ledger day unbalanced'
+          runbook: services/core-kura/README.md#fechamento-diário
+      - alert: KuraClosingStale
+        expr: time() - max(kura_closing_last_success_timestamp_seconds) > 600 or absent_over_time(kura_closing_last_success_timestamp_seconds[15m])
+        for: 5m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: The closing worker has not finished a run without errors in 10 minutes
+          runbook: services/core-kura/README.md#fechamento-diário
     - name: hashira-identity
       rules:
       - alert: HashiraIdentityBackfillStuck
