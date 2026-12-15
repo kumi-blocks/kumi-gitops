@@ -12,7 +12,7 @@ spec:
   sources:
     - repoURL: ghcr.io/kumi-labs/charts
       chart: core-kura
-      targetRevision: 0.1.1
+      targetRevision: 0.1.2
       helm:
         releaseName: core-kura
         valueFiles:

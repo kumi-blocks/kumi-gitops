@@ -1,4 +1,4 @@
-# Kumi rules: same groups as deploy/observability/prometheus/rules in the workspace (kura-partitions).
+# Kumi rules: same groups as deploy/observability/prometheus/rules in the workspace (kura-partitions, kura-holds).
 server:
   extraFlags:
   - web.enable-lifecycle
@@ -77,6 +77,26 @@ serverFiles:
         annotations:
           summary: '{{ $labels.schema }}.{{ $labels.table }} has {{ $value }} rows in its DEFAULT partition, which blocks creating their month'
           runbook: services/core-kura/README.md#partições-mensais
+    - name: kura-holds
+      rules:
+      - alert: KuraHoldExpiryOverdue
+        expr: max by (db_schema) (kura_hold_expiry_overdue_seconds) > 60
+        for: 5m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: '{{ $labels.db_schema }} has a hold pending {{ $value }}s past its deadline'
+          runbook: services/core-kura/README.md#expiração-de-holds
+      - alert: KuraHoldExpiryStale
+        expr: time() - max(kura_hold_expiry_last_success_timestamp_seconds) > 600 or absent_over_time(kura_hold_expiry_last_success_timestamp_seconds[15m])
+        for: 5m
+        labels:
+          severity: warning
+          service: core-kura
+        annotations:
+          summary: The holds worker has not finished an expiry run without errors in 10 minutes
+          runbook: services/core-kura/README.md#expiração-de-holds
   prometheus.yml:
     otlp:
       promote_resource_attributes:
