@@ -1,6 +1,14 @@
 # kumi-gitops
 
-O estado desejado de cada ambiente da Kumi. Um script instala o Argo CD e o app of apps; daí em diante o Argo CD aplica o que está aqui e nos charts do `kumi-helm`, e a mudança entra por commit.
+O estado desejado de cada ambiente da Kumi. Serve a todos os módulos da Kumi (Kagi, Kanri, Kura, Nagare, Kiroku e Mado) e à infra de que eles dependem. Um script instala o Argo CD e o app of apps. Daí em diante o Argo CD aplica o que está aqui e nos charts do `kumi-helm`, e a mudança entra por commit.
+
+## Objetivo
+
+- Subir um ambiente inteiro a partir de um cluster vazio e um kubeconfig, sem passo manual além desse.
+- Derrubar e subir de novo o ambiente só a partir dos repositórios, como no BYOC.
+- Guardar os values de cada ambiente: domínio, tags das imagens, tamanhos e a licença do dev. Os charts ficam no `kumi-helm`.
+
+Este repositório é público. Nenhum segredo entra aqui: o `kumi-secrets` os gera no cluster (ADR 35). A licença do dev entra porque a licença é pública (ADR 22).
 
 ## Estrutura
 
@@ -27,7 +35,7 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 
 O `argocd-cm` tem a checagem de saúde de `Application`, então cada onda espera a anterior ficar saudável e terminar o sync, hooks `PostSync` incluídos.
 
-## Subir um ambiente do zero
+## Rodar: subir um ambiente do zero
 
 1. Um cluster Kubernetes e um kubeconfig apontando para ele. Na nuvem do cliente, essa é a credencial inicial, e o único passo manual.
 2. `bootstrap/up.sh dev`. O script instala o Argo CD, aplica o app of apps e espera todo app ficar `Synced` e `Healthy`.
@@ -35,21 +43,50 @@ O `argocd-cm` tem a checagem de saúde de `Application`, então cada onda espera
 Derrubar: `bootstrap/down.sh`. Apaga os apps, os namespaces (e com eles os Secrets gerados e os volumes) e o Argo CD. Subir de novo gera segredos novos e um banco vazio.
 
 O dev precisa ainda:
-- **das imagens** `ghcr.io/kumi-blocks/<serviço>:<tag>`, publicadas pelo CI de cada serviço. A tag de cada serviço fica em `environments/dev/<chart>.yaml` (`image.tag`) e muda por PR;
+- **das imagens** `ghcr.io/kumi-blocks/<serviço>:<tag>`, publicadas pelo CI de cada serviço. A tag de cada serviço vai em `image.tag` de `environments/dev/<chart>.yaml` e muda por PR. Sem ela, vale o `appVersion` do chart;
 - **da licença do dev** em `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), emitida uma vez pelo dono da chave (ADR 22). Sem ela, o Kura e o Nagare não sobem;
 - **do domínio** em `environments/dev/global.yaml` (`global.domain`) e do DNS de `auth`, `console` e `api` nele, apontando para o Service `kumi-gateway` do namespace `envoy-gateway-system`. O certificado vem do Let's Encrypt pelo cert-manager, por HTTP-01 no próprio gateway, e só sai com o DNS no lugar;
 - **do CIDR da rede de pods** em `global.trustedProxies`, se o cluster não usar o padrão do k3s.
 
-## Ambiente local
+## Rodar: ambiente local
 
 ```sh
 KUMI_SOURCES=<pasta com kagi, kanri, kura, nagare, kiroku, mado e libs> KUMI_TOOLS=<pasta tools> local/up.sh
 local/down.sh
 ```
 
-O `up.sh` constrói as seis imagens (`kumi.local/<serviço>:dev`, com a tag `kumi_dev`) e uma licença descartável com a chave dela, cria o cluster k3d `kumi`, importa as imagens, copia este repositório e o `kumi-helm` (com as mudanças não commitadas) para espelhos git que o Argo CD lê, e roda `bootstrap/up.sh local`. Rodar de novo atualiza as imagens e os espelhos. Precisa de Docker, k3d, kubectl, helm, jq e yq.
+O `up.sh` constrói as seis imagens (`kumi.local/<serviço>:dev`; kanri, kura, nagare e kiroku saem com a build tag Go `kumi_dev`) e uma licença descartável com a chave dela, cria o cluster k3d `kumi`, importa as imagens, copia este repositório e o `kumi-helm` (com as mudanças não commitadas) para espelhos git que o Argo CD lê, e roda `bootstrap/up.sh local`. Rodar de novo atualiza as imagens e os espelhos. Precisa de Docker, k3d, kubectl, helm, jq e yq.
 
 - Console: <http://console.kumi.localhost:8080>, usuário `root`, senha no Secret `kagi-bootstrap-admin` do namespace `kumi`.
 - Grafana: `kubectl -n kumi-observability port-forward svc/kumi-lgtm 3000`.
 
 O `down.sh` apaga o cluster com os volumes. As imagens e a licença local ficam para o próximo `up.sh`.
+
+## Testar
+
+Não há CI neste repositório. Antes de commitar, renderize o app of apps de cada ambiente que você mudou:
+
+```sh
+helm template platform platform -f environments/dev/platform.yaml
+helm template platform platform -f environments/local/platform.yaml
+```
+
+Para testar a mudança num cluster, rode `local/up.sh`. Ele lê o working tree, inclusive o que não foi commitado.
+
+## Configuração
+
+| Arquivo | O que define |
+|---|---|
+| `platform/values.yaml` | os repositórios, a revisão (`revision`, `helmRevision`), a lista `environments` e cada app com onda, namespace e chart |
+| `environments/<env>/platform.yaml` | o que o ambiente muda nesses padrões |
+| `environments/<env>/global.yaml` | domínio, registry, OTel e Postgres comuns aos charts da Kumi |
+| `environments/<env>/<app>.yaml` | os values de um app |
+
+`bootstrap/up.sh` aceita `ARGOCD_VALUES` (values extras do Argo CD) e `TIMEOUT` (segundos de espera, padrão 1800). `local/up.sh` aceita `KUMI_SOURCES`, `KUMI_TOOLS`, `KUMI_HELM` (padrão `../kumi-helm`) e `KUMI_CLUSTER` (padrão `kumi`).
+
+## ADRs
+
+- [22: Chave de assinatura da licença e pacote do BYOC](https://github.com/kumi-blocks/architecture/blob/develop/adr/22-chave-da-licenca-e-pacote-do-byoc.md)
+- [35: Segredos do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/35-segredos-do-ambiente.md)
+- [36: Postgres do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/36-postgres-do-ambiente.md)
+- [37: Observabilidade do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/37-observabilidade-do-ambiente.md)
