@@ -10,7 +10,8 @@ configs:
     server.insecure: true
   cm:
     timeout.reconciliation: 120s
-    # Health of an Application, so the app of apps waits for each wave to be healthy before the next one.
+    # Health of an Application, so the app of apps waits for each wave before the next one: healthy resources and no
+    # sync still running, which covers its PostSync hooks (the buckets of kumi-objectstore).
     resource.customizations.health.argoproj.io_Application: |
       hs = {}
       hs.status = "Progressing"
@@ -19,6 +20,13 @@ configs:
         hs.status = obj.status.health.status
         if obj.status.health.message ~= nil then
           hs.message = obj.status.health.message
+        end
+      end
+      if obj.status ~= nil and obj.status.operationState ~= nil then
+        local phase = obj.status.operationState.phase
+        if phase == "Running" or phase == "Terminating" then
+          hs.status = "Progressing"
+          hs.message = "sync " .. phase
         end
       end
       return hs

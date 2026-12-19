@@ -29,12 +29,15 @@ snapshot() {
 snapshot "$gitops" "$state/git/kumi-gitops.git"
 snapshot "$helm_repo" "$state/git/kumi-helm.git"
 
+# The kumi.local images exist only on this machine, so the kubelet must not garbage collect them before use.
 if ! k3d cluster get "$cluster" >/dev/null 2>&1; then
   k3d cluster create "$cluster" --wait --timeout 300s \
     -p "8080:8080@loadbalancer" \
     -v "$state/git:/repos@server:0" \
     --k3s-arg "--disable=traefik@server:0" \
     --k3s-arg "--disable=metrics-server@server:0" \
+    --k3s-arg "--kubelet-arg=image-gc-high-threshold=100@server:0" \
+    --k3s-arg "--kubelet-arg=image-gc-low-threshold=99@server:0" \
     --kubeconfig-update-default=false
 fi
 export KUBECONFIG=$state/kubeconfig
@@ -44,8 +47,7 @@ if ! kubectl apply -f "$here/coredns-custom.yaml" | grep -q unchanged; then
   kubectl -n kube-system rollout status deploy/coredns --timeout=180s >/dev/null
 fi
 
-images=$(docker images 'kumi.local/*' --format '{{.Repository}}:{{.Tag}}' | grep ":${KUMI_IMAGE_TAG:-dev}$")
-k3d image import -c "$cluster" $images >/dev/null
+k3d image import -c "$cluster" kumi.local/{kagi,kanri,kura,nagare,kiroku,mado}:dev >/dev/null
 kubectl get pods -A -o json | jq -r '.items[] | select(.spec.containers[].image | startswith("kumi.local/")) | "\(.metadata.namespace) \(.metadata.name)"' |
   while read -r ns pod; do kubectl delete pod -n "$ns" "$pod" --wait=false >/dev/null; done
 

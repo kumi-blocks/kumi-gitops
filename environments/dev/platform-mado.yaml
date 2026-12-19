@@ -1,4 +1,5 @@
 config:
+  MADO_TRUSTED_PROXIES: '{{ .Values.global.trustedProxies }}'
   MADO_PUBLIC_ORIGIN: '{{ .Values.global.scheme }}://console.{{ .Values.global.domain }}{{ .Values.global.port }}'
   MADO_KAGI_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
   MADO_PLATFORM_TENANT_ID: '{{ .Values.global.platformTenantId }}'

@@ -1,6 +1,7 @@
 envFromSecrets: [kumi-platform-admin, kagi-bootstrap-admin, kagi-storage]
 
 config:
+  trustedProxies: '{{ .Values.global.trustedProxies }}'
   origin: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
   AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
   TENANCY_TENANT_ID: '{{ .Values.global.platformTenantId }}'

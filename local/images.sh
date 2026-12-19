@@ -6,7 +6,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 src=$(cd "${KUMI_SOURCES:-$here/../..}" && pwd)
 tools=$(cd "${KUMI_TOOLS:-$src/tools}" && pwd)
-tag=${KUMI_IMAGE_TAG:-dev}
+tag=dev
 out=$here/.state
 mkdir -p "$out"
 

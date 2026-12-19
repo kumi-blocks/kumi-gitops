@@ -5,3 +5,6 @@ repos:
 revision: local
 helmRevision: local
 environments: [dev, local]
+apps:
+  cert-manager:
+    enabled: false

@@ -4,7 +4,6 @@ config:
   AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
   RATELIMIT_BACKEND: memory
   KIROKU_TOPIC_REPLICATION: "1"
-  AUDIT_ACCESS_READS: kiroku
   KIROKU_ARCHIVE_BUCKET: kiroku-archive
   KIROKU_EXPORTS_BUCKET: kiroku-exports
   STORAGE_PROVIDER: s3

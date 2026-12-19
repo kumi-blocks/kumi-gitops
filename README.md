@@ -19,13 +19,13 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 
 | Onda | Apps |
 |---|---|
-| -10 | CloudNativePG, Envoy Gateway |
+| -10 | CloudNativePG, Envoy Gateway, cert-manager (fora do local) |
 | -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35) |
 | 0 | `kumi-postgres`, Redpanda, `kumi-objectstore`, `kumi-gateway`, `kumi-lgtm`, OTel Collector |
 | 5 | `kumi-provision`: roles, bancos, schemas e tópicos (ADR 36) |
 | 10 a 40 | Kagi; Kanri; Kura, Nagare e Kiroku; Mado |
 
-O `argocd-cm` tem a checagem de saúde de `Application`, então cada onda espera a anterior ficar saudável.
+O `argocd-cm` tem a checagem de saúde de `Application`, então cada onda espera a anterior ficar saudável e terminar o sync, hooks `PostSync` incluídos.
 
 ## Subir um ambiente do zero
 
@@ -37,7 +37,8 @@ Derrubar: `bootstrap/down.sh`. Apaga os apps, os namespaces (e com eles os Secre
 O dev precisa ainda:
 - **das imagens** `ghcr.io/kumi-blocks/<serviço>:<tag>`, publicadas pelo CI de cada serviço. A tag de cada serviço fica em `environments/dev/<chart>.yaml` (`image.tag`) e muda por PR;
 - **da licença do dev** em `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), emitida uma vez pelo dono da chave (ADR 22). Sem ela, o Kura e o Nagare não sobem;
-- **do DNS** de `auth`, `console` e `api` no domínio do ambiente, apontando para o Service `kumi-gateway` do namespace `envoy-gateway-system`.
+- **do domínio** em `environments/dev/global.yaml` (`global.domain`) e do DNS de `auth`, `console` e `api` nele, apontando para o Service `kumi-gateway` do namespace `envoy-gateway-system`. O certificado vem do Let's Encrypt pelo cert-manager, por HTTP-01 no próprio gateway, e só sai com o DNS no lugar;
+- **do CIDR da rede de pods** em `global.trustedProxies`, se o cluster não usar o padrão do k3s.
 
 ## Ambiente local
 

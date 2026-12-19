@@ -19,6 +19,10 @@ apps:
     wave: -10
     namespace: cnpg-system
     chart: {repo: https://cloudnative-pg.github.io/charts, name: cloudnative-pg, version: 0.30.0}
+  cert-manager:
+    wave: -10
+    namespace: cert-manager
+    chart: {repo: https://charts.jetstack.io, name: cert-manager, version: v1.22.0}
   envoy-gateway:
     wave: -10
     namespace: envoy-gateway-system

@@ -31,7 +31,8 @@ postgres:
   # Kagi's migrator opens the database postgres to create its own when missing (meant for KUMI_ENV=local).
   maintenanceRoles: [kagi_owner]
 
-# Kanri (kanri.tenant.v1, kanri.audit.v1) and Kiroku (kiroku.*) create their own topics.
+# Kanri (kanri.tenant.v1, kanri.audit.v1) and Kiroku (kiroku.entry.v1, kiroku.checkpoint.v1) create their own.
+# Every consumer group of kumi-events needs <group>.retry and <group>.dlq: the consumer waits on the dead letter write.
 kafka:
   brokers: redpanda.kumi.svc.cluster.local:9092
   replicas: 1
@@ -60,7 +61,17 @@ kafka:
     nagare:
       partitions: 3
       config: {cleanup.policy: delete, retention.ms: "604800000"}
-      names: [nagare.audit.v1]
+      names: [nagare.audit.v1, platform-nagare-ingest.retry, platform-nagare-ingest.dlq]
+    kiroku:
+      partitions: 3
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names: [kiroku.retry, kiroku.dlq]
+    # The read policy every product waits for before it is ready, so it exists before Kiroku (a later wave) starts.
+    # Same settings as Kiroku's own EnsureTopics, which leaves an existing topic as it is.
+    kiroku-settings:
+      partitions: 1
+      config: {cleanup.policy: compact, min.compaction.lag.ms: "3600000", delete.retention.ms: "604800000"}
+      names: [kiroku.settings.v1]
     # Written by the OTel Collector's access pipeline, read by Kiroku.
     access:
       partitions: 3
