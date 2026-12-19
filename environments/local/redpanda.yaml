@@ -1,0 +1,3 @@
+storage:
+  persistentVolume:
+    size: 1Gi

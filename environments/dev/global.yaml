@@ -1,0 +1,15 @@
+# Applied to every Kumi chart of the environment, before its own file.
+global:
+  imageRegistry: ghcr.io/kumi-blocks
+  environment: dev
+  otel:
+    endpoint: http://otel-collector.kumi-observability.svc.cluster.local:4318
+  # Public names: <service>.<domain>, served by the kumi gateway.
+  scheme: https
+  domain: dev.kumi.example
+  port: ""
+  platformTenantId: 01990000-0000-7000-8000-000000000001
+
+database:
+  host: kumi-pg-rw.kumi.svc.cluster.local
+  sslmode: require

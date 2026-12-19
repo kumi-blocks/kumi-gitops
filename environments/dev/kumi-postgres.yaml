@@ -1,0 +1,7 @@
+clusterName: kumi-pg
+superuserSecret: kumi-pg-admin
+storage:
+  size: 5Gi
+resources:
+  requests: {cpu: 50m, memory: 192Mi}
+  limits: {cpu: "1", memory: 512Mi}

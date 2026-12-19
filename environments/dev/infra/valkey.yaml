@@ -1,9 +1,0 @@
-fullnameOverride: valkey
-service:
-  type: LoadBalancer
-  port: 6379
-persistence:
-  enabled: false
-resources:
-  requests: {cpu: 20m, memory: 32Mi}
-  limits: {cpu: 500m, memory: 192Mi}

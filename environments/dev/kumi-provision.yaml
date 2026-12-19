@@ -1,0 +1,68 @@
+postgres:
+  host: kumi-pg-rw.kumi.svc.cluster.local
+  sslmode: require
+  adminSecret: kumi-pg-admin
+  databases:
+    kagi:
+      passwordSecret: kagi-db
+      owner: kagi_owner
+      roles: [kagi_owner, kagi_engine, kagi_app]
+      schemas: [{name: casdoor, owner: kagi_engine}]
+    kanri:
+      passwordSecret: kanri-db
+      owner: kanri_owner
+      roles: [kanri_owner]
+    kura:
+      passwordSecret: kura-db
+      owner: kura_owner
+      roles: [kura_owner, kura_app, kura_jobs]
+    nagare:
+      passwordSecret: nagare-db
+      owner: nagare_owner
+      roles: [nagare_owner, nagare_app, nagare_jobs]
+    kiroku:
+      passwordSecret: kiroku-db
+      owner: kiroku_owner
+      roles: [kiroku_owner, kiroku_app, kiroku_jobs]
+    mado:
+      passwordSecret: mado-db
+      owner: mado_owner
+      roles: [mado_owner]
+  # Kagi's migrator opens the database postgres to create its own when missing (meant for KUMI_ENV=local).
+  maintenanceRoles: [kagi_owner]
+
+# Kanri (kanri.tenant.v1, kanri.audit.v1) and Kiroku (kiroku.*) create their own topics.
+kafka:
+  brokers: redpanda.kumi.svc.cluster.local:9092
+  replicas: 1
+  topics:
+    kagi:
+      partitions: 3
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names: [kagi.access.v1, kagi.key.v1, kagi.audit.v1]
+    kura:
+      partitions: 3
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names:
+        - kura.ledger.v1
+        - kura.asset.v1
+        - kura.account.v1
+        - kura.balance_key.v1
+        - kura.route.v1
+        - kura.fee_package.v1
+        - kura.holder.v1
+        - kura.transaction.v1
+        - kura.hold.v1
+        - kura.scheduled_transaction.v1
+        - kura.daily_close.v1
+        - core-kura-projector.retry
+        - core-kura-projector.dlq
+    nagare:
+      partitions: 3
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names: [nagare.audit.v1]
+    # Written by the OTel Collector's access pipeline, read by Kiroku.
+    access:
+      partitions: 3
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names: [kumi.access.v1]

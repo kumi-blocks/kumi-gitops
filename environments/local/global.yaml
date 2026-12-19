@@ -1,0 +1,7 @@
+global:
+  imageRegistry: kumi.local
+  imageTag: dev
+  environment: local
+  scheme: http
+  domain: kumi.localhost
+  port: ":8080"

@@ -1,0 +1,59 @@
+{{- range $name, $app := .Values.apps }}
+{{- if ne (toString $app.enabled) "false" }}
+{{- $files := list }}
+{{- if $app.path }}
+{{- range $.Values.environments }}{{ $files = append $files (printf "$values/environments/%s/global.yaml" .) }}{{ end }}
+{{- end }}
+{{- range $.Values.environments }}{{ $files = append $files (printf "$values/environments/%s/%s.yaml" . $name) }}{{ end }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $name }}
+  namespace: {{ $.Values.argocdNamespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $app.wave | default 0 | quote }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ $.Values.project }}
+  sources:
+    {{- if $app.path }}
+    - repoURL: {{ $.Values.repos.helm }}
+      targetRevision: {{ $.Values.helmRevision }}
+      path: {{ $app.path }}
+    {{- else }}
+    - repoURL: {{ $app.chart.repo }}
+      chart: {{ $app.chart.name }}
+      targetRevision: {{ $app.chart.version }}
+    {{- end }}
+      helm:
+        releaseName: {{ $name }}
+        ignoreMissingValueFiles: true
+        valueFiles:
+          {{- toYaml $files | nindent 10 }}
+    - repoURL: {{ $.Values.repos.gitops }}
+      targetRevision: {{ $.Values.revision }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $app.namespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 20
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+  {{- with $app.ignoreDifferences }}
+  ignoreDifferences:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
+{{- end }}

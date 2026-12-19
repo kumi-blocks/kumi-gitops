@@ -1,0 +1,26 @@
+{{- $repos := list .Values.repos.gitops .Values.repos.helm }}
+{{- $namespaces := list }}
+{{- range $name, $app := .Values.apps }}
+{{- if ne (toString $app.enabled) "false" }}
+{{- with $app.chart }}{{ $repos = append $repos .repo }}{{ end }}
+{{- $namespaces = append $namespaces $app.namespace }}
+{{- end }}
+{{- end }}
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ .Values.project }}
+  namespace: {{ .Values.argocdNamespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+spec:
+  sourceRepos:
+    {{- range $repos | uniq }}
+    - {{ . | quote }}
+    {{- end }}
+  destinations:
+    {{- range $namespaces | uniq | sortAlpha }}
+    - {server: https://kubernetes.default.svc, namespace: {{ . }}}
+    {{- end }}
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}

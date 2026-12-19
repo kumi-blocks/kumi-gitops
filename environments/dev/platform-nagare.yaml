@@ -1,0 +1,13 @@
+config:
+  KAFKA_BROKERS: redpanda.kumi.svc.cluster.local:9092
+  AUTH_JWKS_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000/.well-known/access-token-jwks
+  AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
+  RATELIMIT_BACKEND: memory
+
+license:
+  deploymentId: kumi-dev
+
+route:
+  enabled: true
+  parentRefs: [{name: kumi}]
+  hostnames: ['api.{{ .Values.global.domain }}']

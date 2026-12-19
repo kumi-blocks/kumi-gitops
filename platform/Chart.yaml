@@ -1,0 +1,5 @@
+apiVersion: v2
+name: platform
+description: "App of apps of a Kumi environment: one Argo CD Application per enabled app, in sync waves."
+type: application
+version: 0.1.0

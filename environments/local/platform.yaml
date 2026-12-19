@@ -1,0 +1,7 @@
+# The local k3d cluster of local/up.sh: Argo CD reads both repositories from bare mirrors mounted in its repo server.
+repos:
+  gitops: file:///repos/kumi-gitops.git
+  helm: file:///repos/kumi-helm.git
+revision: local
+helmRevision: local
+environments: [dev, local]

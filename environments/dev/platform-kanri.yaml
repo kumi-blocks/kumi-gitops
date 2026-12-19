@@ -1,0 +1,9 @@
+config:
+  KANRI_PLATFORM_TENANT_ID: '{{ .Values.global.platformTenantId }}'
+  KANRI_TOPIC_REPLICATION: "1"
+  KAFKA_BROKERS: redpanda.kumi.svc.cluster.local:9092
+  AUTH_JWKS_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000/.well-known/access-token-jwks
+  AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
+  KAGI_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000
+  KAGI_TOKEN_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000/api/login/oauth/access_token
+  KAGI_CLIENT_ID: '{{ .Values.global.platformTenantId }}.admin'

@@ -1,6 +1,0 @@
-image:
-  tag: ad8fb4ab5c45b7dae3f38e76bf2801ee30d184d3
-components:
-  envoy:
-    image:
-      tag: ad8fb4ab5c45b7dae3f38e76bf2801ee30d184d3

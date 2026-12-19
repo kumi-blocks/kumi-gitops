@@ -1,0 +1,81 @@
+repos:
+  gitops: https://github.com/kumi-blocks/kumi-gitops.git
+  helm: https://github.com/kumi-blocks/kumi-helm.git
+# Revision of kumi-gitops (the values) and of kumi-helm (the Kumi charts).
+revision: develop
+helmRevision: develop
+
+# Directories under environments/ whose <app>.yaml files are applied to each app, in order (the last one wins).
+# global.yaml of each directory is applied first to the Kumi charts.
+environments: [dev]
+
+argocdNamespace: argocd
+project: kumi
+
+# Each app: enabled, wave, namespace and either path (a chart in kumi-helm) or chart (repo, name, version, oci).
+# Waves order the sync; the Jobs of each app also wait for their dependencies, so a late dependency only delays.
+apps:
+  cnpg:
+    wave: -10
+    namespace: cnpg-system
+    chart: {repo: https://cloudnative-pg.github.io/charts, name: cloudnative-pg, version: 0.30.0}
+  envoy-gateway:
+    wave: -10
+    namespace: envoy-gateway-system
+    chart: {repo: docker.io/envoyproxy, name: gateway-helm, version: 1.10.1, oci: true}
+  kumi-secrets:
+    wave: -5
+    namespace: kumi
+    path: charts/kumi-secrets
+  kumi-postgres:
+    wave: 0
+    namespace: kumi
+    path: charts/kumi-postgres
+  redpanda:
+    wave: 0
+    namespace: kumi
+    chart: {repo: https://charts.redpanda.com, name: redpanda, version: 26.3.2}
+  kumi-objectstore:
+    wave: 0
+    namespace: kumi
+    path: charts/kumi-objectstore
+  kumi-gateway:
+    wave: 0
+    namespace: kumi
+    path: charts/kumi-gateway
+  kumi-lgtm:
+    wave: 0
+    namespace: kumi-observability
+    path: charts/kumi-lgtm
+  otel-collector:
+    wave: 0
+    namespace: kumi-observability
+    chart: {repo: https://open-telemetry.github.io/opentelemetry-helm-charts, name: opentelemetry-collector, version: 0.185.0}
+  kumi-provision:
+    wave: 5
+    namespace: kumi
+    path: charts/kumi-provision
+  platform-kagi:
+    wave: 10
+    namespace: kumi
+    path: charts/platform-kagi
+  platform-kanri:
+    wave: 20
+    namespace: kumi
+    path: charts/platform-kanri
+  core-kura:
+    wave: 30
+    namespace: kumi
+    path: charts/core-kura
+  platform-nagare:
+    wave: 30
+    namespace: kumi
+    path: charts/platform-nagare
+  platform-kiroku:
+    wave: 30
+    namespace: kumi
+    path: charts/platform-kiroku
+  platform-mado:
+    wave: 40
+    namespace: kumi
+    path: charts/platform-mado

@@ -1,0 +1,63 @@
+# Every service exports OTLP here. Traces, metrics and logs go to kumi-lgtm; the log records marked
+# kumi.audit=access also go to kumi.access.v1 for Kiroku (ADR 23, kiroku/deploy/otel-collector/access-pipeline.yaml).
+fullnameOverride: otel-collector
+mode: deployment
+image:
+  repository: otel/opentelemetry-collector-contrib
+command:
+  name: otelcol-contrib
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {memory: 256Mi}
+ports:
+  jaeger-compact: {enabled: false}
+  jaeger-thrift: {enabled: false}
+  jaeger-grpc: {enabled: false}
+  zipkin: {enabled: false}
+config:
+  receivers:
+    jaeger: null
+    zipkin: null
+    prometheus: null
+  processors:
+    filter/kumi-access:
+      error_mode: ignore
+      logs:
+        log_record:
+          - 'attributes["kumi.audit"] != "access"'
+    batch/kumi-access:
+      timeout: 1s
+      send_batch_size: 512
+  exporters:
+    otlphttp/lgtm:
+      endpoint: http://kumi-lgtm.kumi-observability.svc.cluster.local:4318
+    kafka/kumi-access:
+      brokers: [redpanda.kumi.svc.cluster.local:9092]
+      logs:
+        topic: kumi.access.v1
+        encoding: otlp_json
+      producer:
+        required_acks: -1
+      retry_on_failure:
+        enabled: true
+        max_elapsed_time: 0s
+      sending_queue:
+        enabled: true
+  service:
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlphttp/lgtm]
+      metrics:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlphttp/lgtm]
+      logs:
+        receivers: [otlp]
+        processors: [memory_limiter, batch]
+        exporters: [otlphttp/lgtm]
+      logs/kumi-access:
+        receivers: [otlp]
+        processors: [filter/kumi-access, batch/kumi-access]
+        exporters: [kafka/kumi-access]

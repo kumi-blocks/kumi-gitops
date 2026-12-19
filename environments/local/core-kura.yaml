@@ -1,0 +1,4 @@
+# The images of local/images.sh are kumi_dev builds, which trust the throwaway key of the local license.
+license:
+  deploymentId: local
+  devTrustedKeys: true

@@ -1,0 +1,8 @@
+adminSecret: kumi-s3-admin
+users:
+  - {name: kagi, secret: kagi-storage, buckets: [kagi-branding]}
+  - {name: kiroku, secret: kiroku-storage, buckets: [kiroku-archive, kiroku-exports]}
+buckets:
+  - {name: kagi-branding, encryption: true}
+  - {name: kiroku-archive, objectLock: true, encryption: true}
+  - {name: kiroku-exports, encryption: true, expireDays: 8}

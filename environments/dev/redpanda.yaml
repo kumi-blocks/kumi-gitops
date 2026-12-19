@@ -1,0 +1,51 @@
+fullnameOverride: redpanda
+statefulset:
+  replicas: 1
+  additionalRedpandaCmdFlags:
+    - --default-log-level=warn
+console:
+  enabled: false
+tls:
+  enabled: false
+auth:
+  sasl:
+    enabled: false
+external:
+  enabled: false
+resources:
+  cpu:
+    cores: 1
+    overprovisioned: true
+  memory:
+    container:
+      max: 768Mi
+    redpanda:
+      memory: 512Mi
+      reserveMemory: 100Mi
+storage:
+  persistentVolume:
+    enabled: true
+    size: 5Gi
+tuning:
+  tune_aio_events: false
+config:
+  cluster:
+    default_topic_replications: 1
+    auto_create_topics_enabled: false
+  node:
+    developer_mode: true
+listeners:
+  kafka:
+    port: 9092
+    tls:
+      enabled: false
+  admin:
+    tls:
+      enabled: false
+  http:
+    enabled: false
+  schemaRegistry:
+    enabled: false
+  rpc:
+    tls:
+      enabled: false

@@ -1,0 +1,15 @@
+config:
+  MADO_PUBLIC_ORIGIN: '{{ .Values.global.scheme }}://console.{{ .Values.global.domain }}{{ .Values.global.port }}'
+  MADO_KAGI_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
+  MADO_PLATFORM_TENANT_ID: '{{ .Values.global.platformTenantId }}'
+  MADO_CONTRACT_SOURCE: kanri
+  MADO_UPSTREAM_KAGI_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000
+  MADO_UPSTREAM_KANRI_URL: http://platform-kanri-server.kumi.svc.cluster.local:8080
+  MADO_UPSTREAM_KURA_URL: http://core-kura-server.kumi.svc.cluster.local:8080
+  MADO_UPSTREAM_NAGARE_URL: http://platform-nagare-server.kumi.svc.cluster.local:8080
+  MADO_UPSTREAM_KIROKU_URL: http://platform-kiroku-server.kumi.svc.cluster.local:8080
+
+route:
+  enabled: true
+  parentRefs: [{name: kumi}]
+  hostnames: ['console.{{ .Values.global.domain }}']

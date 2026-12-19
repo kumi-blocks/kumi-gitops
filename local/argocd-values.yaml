@@ -1,0 +1,11 @@
+# Local only: the repo server reads the bare mirrors that local/up.sh keeps in .state/git, mounted at /repos.
+repoServer:
+  env:
+    - {name: GIT_CONFIG_COUNT, value: "1"}
+    - {name: GIT_CONFIG_KEY_0, value: safe.directory}
+    - {name: GIT_CONFIG_VALUE_0, value: "*"}
+  volumes:
+    - name: repos
+      hostPath: {path: /repos, type: Directory}
+  volumeMounts:
+    - {name: repos, mountPath: /repos, readOnly: true}
