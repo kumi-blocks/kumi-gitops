@@ -42,10 +42,6 @@ if ! k3d cluster get "$cluster" >/dev/null 2>&1; then
 fi
 export KUBECONFIG=$state/kubeconfig
 k3d kubeconfig get "$cluster" > "$KUBECONFIG"
-if ! kubectl apply -f "$here/coredns-custom.yaml" | grep -q unchanged; then
-  kubectl -n kube-system rollout restart deploy/coredns >/dev/null
-  kubectl -n kube-system rollout status deploy/coredns --timeout=180s >/dev/null
-fi
 
 k3d image import -c "$cluster" kumi.local/{kagi,kanri,kura,nagare,kiroku,mado}:dev >/dev/null
 kubectl get pods -A -o json | jq -r '.items[] | select(.spec.containers[].image | startswith("kumi.local/")) | "\(.metadata.namespace) \(.metadata.name)"' |

@@ -1,9 +1,0 @@
-# k3s merges this into CoreDNS: inside the cluster, every <name>.kumi.localhost is the gateway, as it is on the host.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: coredns-custom
-  namespace: kube-system
-data:
-  kumi.override: |
-    rewrite name regex (.+\.)?kumi\.localhost\.$ kumi-gateway.envoy-gateway-system.svc.cluster.local. answer auto

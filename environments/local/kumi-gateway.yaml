@@ -1,5 +1,5 @@
-# The same port inside and outside the cluster, so the public URLs (http://<name>.kumi.localhost:8080) also work from
-# the pods, through the CoreDNS rewrite of local/up.sh. Browsers treat *.localhost as secure, so no TLS.
+# The public URLs are http://<name>.kumi.localhost:8080. Pods reach each other by service name; Mado reaches Kagi
+# through MADO_UPSTREAM_KAGI_URL with the public Host. Browsers treat *.localhost as secure, so no TLS.
 listeners:
   - {name: http, protocol: HTTP, port: 8080}
 tls:
