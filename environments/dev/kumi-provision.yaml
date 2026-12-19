@@ -28,8 +28,6 @@ postgres:
       passwordSecret: mado-db
       owner: mado_owner
       roles: [mado_owner]
-  # Kagi's migrator opens the database postgres to create its own when missing (meant for KUMI_ENV=local).
-  maintenanceRoles: [kagi_owner]
 
 # Kanri (kanri.tenant.v1, kanri.audit.v1) and Kiroku (kiroku.entry.v1, kiroku.checkpoint.v1) create their own.
 # Every consumer group of kumi-events needs <group>.retry and <group>.dlq: the consumer waits on the dead letter write.
