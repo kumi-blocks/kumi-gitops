@@ -1,4 +1,4 @@
-# kumi-gitops
+# Kumi GitOps
 
 O estado desejado de cada ambiente da Kumi. Serve a todos os módulos da Kumi (Kagi, Kanri, Kura, Nagare, Kiroku e Mado) e à infra de que eles dependem. Um script instala o Argo CD e o app of apps. Daí em diante o Argo CD aplica o que está aqui e nos charts do `kumi-helm`, e a mudança entra por commit.
 
