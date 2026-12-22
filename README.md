@@ -29,7 +29,7 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 |---|---|
 | -10 | CloudNativePG, Envoy Gateway, cert-manager (fora do local) |
 | -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35) |
-| 0 | `kumi-postgres`, Redpanda, `kumi-objectstore`, `kumi-gateway`, `kumi-lgtm`, OTel Collector |
+| 0 | `kumi-postgres`, Redpanda, `kumi-objectstore`, `kumi-gateway`, `kumi-lgtm`, `kumi-mailpit` (só no dev e no local), OTel Collector |
 | 5 | `kumi-provision`: roles, bancos, schemas e tópicos (ADR 36) |
 | 10 a 40 | Kagi; Kanri; Kura, Nagare e Kiroku; Mado |
 
@@ -61,6 +61,7 @@ O `up.sh` constrói as seis imagens (`kumi.local/<serviço>:dev`; kanri, kura, n
 
 - Console: <http://console.kumi.localhost:8080>, usuário `root`, senha no Secret `kagi-bootstrap-admin` do namespace `kumi`.
 - Grafana: `kubectl -n kumi-observability port-forward svc/kumi-lgtm 3000`.
+- Emails: `kubectl -n kumi port-forward svc/kumi-mailpit 8025`, em <http://localhost:8025>. O link do convite do primeiro admin de um cliente e o de recuperação de senha chegam ali.
 
 O `down.sh` apaga o cluster com os volumes. As imagens e a licença local ficam para o próximo `up.sh`.
 

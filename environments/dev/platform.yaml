@@ -1,1 +1,4 @@
 environments: [dev]
+apps:
+  kumi-mailpit:
+    enabled: true

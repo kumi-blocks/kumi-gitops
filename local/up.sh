@@ -62,4 +62,5 @@ Console: http://console.kumi.localhost:8080   Kagi: http://auth.kumi.localhost:8
 Sign in as root with the password in the Secret kagi-bootstrap-admin:
   KUBECONFIG=$KUBECONFIG kubectl -n kumi get secret kagi-bootstrap-admin -o jsonpath='{.data.KAGI_BOOTSTRAP_ADMIN_PASSWORD}' | base64 -d
 Grafana: KUBECONFIG=$KUBECONFIG kubectl -n kumi-observability port-forward svc/kumi-lgtm 3000
+Mail: KUBECONFIG=$KUBECONFIG kubectl -n kumi port-forward svc/kumi-mailpit 8025
 MSG

@@ -8,3 +8,5 @@ environments: [dev, local]
 apps:
   cert-manager:
     enabled: false
+  kumi-mailpit:
+    enabled: true

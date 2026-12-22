@@ -12,6 +12,11 @@ config:
   KAGI_BOOTSTRAP_ADMIN_USERNAME: root
   KAGI_BOOTSTRAP_ADMIN_EMAIL: 'root@{{ .Values.global.domain }}'
   KAGI_BRANDING_BUCKET: kagi-branding
+  # The reset links and the invitations of the first admins stop at kumi-mailpit, the test mail server.
+  KAGI_PASSWORD_RESET_EMAIL: env
+  KAGI_PASSWORD_RESET_SMTP_HOST: kumi-mailpit.kumi.svc.cluster.local
+  KAGI_PASSWORD_RESET_SMTP_PORT: "1025"
+  KAGI_PASSWORD_RESET_FROM_ADDRESS: 'no-reply@{{ .Values.global.domain }}'
   STORAGE_PROVIDER: s3
   STORAGE_S3_ENDPOINT: http://kumi-objectstore.kumi.svc.cluster.local:8333
   STORAGE_S3_REGION: us-east-1

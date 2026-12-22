@@ -51,6 +51,12 @@ apps:
     wave: 0
     namespace: kumi-observability
     path: charts/kumi-lgtm
+  # The test mail server: it delivers nothing, so only dev and local turn it on.
+  kumi-mailpit:
+    enabled: false
+    wave: 0
+    namespace: kumi
+    path: charts/kumi-mailpit
   otel-collector:
     wave: 0
     namespace: kumi-observability
