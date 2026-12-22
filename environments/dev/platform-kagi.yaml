@@ -4,6 +4,8 @@ config:
   trustedProxies: '{{ .Values.global.trustedProxies }}'
   origin: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
   AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
+  # Where /v1 is called: the public host, and the address of MADO_UPSTREAM_KAGI_URL.
+  AUTH_DPOP_ORIGINS: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }},http://platform-kagi-server.kumi.svc.cluster.local:8000'
   TENANCY_TENANT_ID: '{{ .Values.global.platformTenantId }}'
   KAFKA_BROKERS: redpanda.kumi.svc.cluster.local:9092
   KAGI_CONSOLE_URL: '{{ .Values.global.scheme }}://console.{{ .Values.global.domain }}{{ .Values.global.port }}'
