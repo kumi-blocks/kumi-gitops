@@ -11,8 +11,8 @@ global:
   domain: dev.kumi.example
   port: ""
   platformTenantId: 01990000-0000-7000-8000-000000000001
-  # The pod network of the cluster (the k3s default), where the gateway runs: Kagi and Mado read the browser's address
-  # from X-Forwarded-For only behind these.
+  # The pod network of the cluster (the k3s default), where the gateway and Mado run: every service reads the caller's
+  # address from X-Forwarded-For only behind these.
   trustedProxies: 10.42.0.0/16
 
 # Every product records reads for the access trail as each tenant sets in Kiroku (ADR 23).

@@ -2,6 +2,8 @@ config:
   KAFKA_BROKERS: redpanda.kumi.svc.cluster.local:9092
   AUTH_JWKS_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000/.well-known/access-token-jwks
   AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
+  # Where it is called: the gateway, and the address of MADO_UPSTREAM_KURA_URL.
+  AUTH_DPOP_ORIGINS: '{{ .Values.global.scheme }}://api.{{ .Values.global.domain }}{{ .Values.global.port }},http://core-kura-server.kumi.svc.cluster.local:8080'
   RATELIMIT_BACKEND: memory
 
 route:
