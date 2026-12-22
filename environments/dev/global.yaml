@@ -2,6 +2,8 @@
 global:
   imageRegistry: ghcr.io/kumi-blocks
   environment: dev
+  # KUMI_INSTALLATION of every service (ADR 42): this environment runs the Kanri, as the installation Kumi operates.
+  installation: saas
   otel:
     endpoint: http://otel-collector.kumi-observability.svc.cluster.local:4318
   # Public names: <service>.<domain>, served by the kumi gateway.
