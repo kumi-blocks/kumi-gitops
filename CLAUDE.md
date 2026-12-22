@@ -1,3 +1,8 @@
+# This file
+
+Only commands, conventions and traps that the code does not show. What a component does, and why, goes in the README or
+in an ADR, never here. A new line here must name something an agent would get wrong without it.
+
 # Commands
 
 - Render the app of apps of an environment: `helm template platform platform -f environments/<env>/platform.yaml`. There is no CI here, so run it for each environment you change.
