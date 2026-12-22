@@ -6,4 +6,4 @@ config:
   AUTH_ISSUER: '{{ .Values.global.scheme }}://auth.{{ .Values.global.domain }}{{ .Values.global.port }}'
   KAGI_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000
   KAGI_TOKEN_URL: http://platform-kagi-server.kumi.svc.cluster.local:8000/api/login/oauth/access_token
-  KAGI_CLIENT_ID: '{{ .Values.global.platformTenantId }}.admin'
+  KAGI_CLIENT_ID: '{{ .Values.global.platformTenantId }}.kanri'

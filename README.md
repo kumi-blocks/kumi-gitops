@@ -33,6 +33,8 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 | 5 | `kumi-provision`: roles, bancos, schemas e tópicos (ADR 36) |
 | 10 a 40 | Kagi; Kanri; Kura, Nagare e Kiroku; Mado |
 
+O `kumi-secrets` gera também o `kumi-kanri-client`, o segredo do app do Kanri no Kagi. O `platform-kagi` cria o app com ele, e o `platform-kanri` entra com ele como `<global.platformTenantId>.kanri`. É o único app que aplica o estado de um tenant no Kagi, então os dois leem o mesmo Secret.
+
 O `argocd-cm` tem a checagem de saúde de `Application`, então cada onda espera a anterior ficar saudável e terminar o sync, hooks `PostSync` incluídos.
 
 ## Rodar: subir um ambiente do zero

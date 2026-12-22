@@ -1,4 +1,4 @@
-envFromSecrets: [kumi-platform-admin, kagi-bootstrap-admin, kagi-storage]
+envFromSecrets: [kumi-platform-admin, kumi-kanri-client, kagi-bootstrap-admin, kagi-storage]
 
 config:
   trustedProxies: '{{ .Values.global.trustedProxies }}'
