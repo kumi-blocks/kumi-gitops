@@ -1,4 +1,4 @@
-envFromSecrets: [kumi-platform-admin, kumi-kanri-client, kagi-bootstrap-admin, kagi-storage]
+envFromSecrets: [kumi-platform-admin, kagi-bootstrap-admin, kagi-storage]
 
 config:
   trustedProxies: '{{ .Values.global.trustedProxies }}'
@@ -11,6 +11,7 @@ config:
   KAGI_CONSOLE_URL: '{{ .Values.global.scheme }}://console.{{ .Values.global.domain }}{{ .Values.global.port }}'
   KAGI_CONSOLE_REDIRECT_URIS: '{{ .Values.global.scheme }}://console.{{ .Values.global.domain }}{{ .Values.global.port }}/bff/callback'
   KAGI_CONSOLE_JWKS_URI: http://platform-mado-server.kumi.svc.cluster.local:8080/bff/jwks
+  KAGI_SERVICES: kanri=http://platform-kanri-server.kumi.svc.cluster.local:8080/.well-known/jwks.json
   KAGI_BOOTSTRAP_ADMIN_USERNAME: root
   KAGI_BOOTSTRAP_ADMIN_EMAIL: 'root@{{ .Values.global.domain }}'
   KAGI_BRANDING_BUCKET: kagi-branding
