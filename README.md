@@ -44,7 +44,7 @@ Derrubar: `bootstrap/down.sh`. Apaga os apps, os namespaces (e com eles os Secre
 
 O dev precisa ainda:
 - **das imagens** `ghcr.io/kumi-blocks/<serviço>:<tag>`, publicadas pelo CI de cada serviço. A tag de cada serviço vai em `image.tag` de `environments/dev/<chart>.yaml` e muda por PR. Sem ela, vale o `appVersion` do chart;
-- **da licença do dev** em `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), emitida uma vez pelo dono da chave (ADR 22). Sem ela, o Kura e o Nagare não sobem;
+- **da licença do dev** em `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), emitida pelo dono da chave (ADR 22) só com o produto `kura` e sem `-tenants-file`, porque o dev lê o registro do Kanri (ADR 39). Sem ela, o Kura e o Nagare não sobem;
 - **do domínio** em `environments/dev/global.yaml` (`global.domain`) e do DNS de `auth`, `console` e `api` nele, apontando para o Service `kumi-gateway` do namespace `envoy-gateway-system`. O certificado vem do Let's Encrypt pelo cert-manager, por HTTP-01 no próprio gateway, e só sai com o DNS no lugar;
 - **do CIDR da rede de pods** em `global.trustedProxies`, se o cluster não usar o padrão do k3s.
 
@@ -61,6 +61,10 @@ O `up.sh` constrói as seis imagens (`kumi.local/<serviço>:dev`; kanri, kura, n
 - Grafana: `kubectl -n kumi-observability port-forward svc/kumi-lgtm 3000`.
 
 O `down.sh` apaga o cluster com os volumes. As imagens e a licença local ficam para o próximo `up.sh`.
+
+## Ambiente sem uma extensão
+
+O Nagare e o Kiroku são extensões (ADR 41): um ambiente BYOC as desliga em `apps.<app>.enabled: false` do seu `platform.yaml`. Sem o Kiroku, o `global.yaml` dele precisa de `AUDIT_ACCESS_READS: "off"`, com aspas. O resto está no [README do `kumi-helm`](https://github.com/kumi-blocks/kumi-helm#byoc-licença-e-extensões).
 
 ## Testar
 
