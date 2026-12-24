@@ -11,7 +11,7 @@ postgres:
     kanri:
       passwordSecret: kanri-db
       owner: kanri_owner
-      roles: [kanri_owner]
+      roles: [kanri_owner, kanri_app]
     kura:
       passwordSecret: kura-db
       owner: kura_owner
@@ -31,7 +31,7 @@ postgres:
     mado:
       passwordSecret: mado-db
       owner: mado_owner
-      roles: [mado_owner]
+      roles: [mado_owner, mado_app]
 
 # Kanri (kanri.tenant.v1, kanri.audit.v1) and Kiroku (kiroku.entry.v1, kiroku.checkpoint.v1) create their own.
 # Every consumer group of kumi-events needs <group>.retry and <group>.dlq: the consumer waits on the dead letter write.
