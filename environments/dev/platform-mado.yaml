@@ -13,5 +13,5 @@ config:
 
 route:
   enabled: true
-  parentRefs: [{name: kumi}]
+  parentRefs: [{name: kumi, sectionName: '{{ .Values.global.scheme }}'}]
   hostnames: ['console.{{ .Values.global.domain }}']

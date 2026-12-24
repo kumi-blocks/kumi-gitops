@@ -31,7 +31,7 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 | -10 | CloudNativePG, Envoy Gateway, cert-manager |
 | -9 | `cnpg-barman-cloud`: o plugin de backup do CloudNativePG (ADR 45), que precisa do cert-manager |
 | -6 | `kumi-network`: nega todo o tráfego e abre só a lista (ADR 46) |
-| -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35) |
+| -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35). `kumi-ca`: a CA interna e o que os pods confiam (ADR 47) |
 | -1 | `kumi-objectstore`: antes do Postgres, porque a primeira cópia falha sem o bucket e não é repetida |
 | 0 | `kumi-postgres`, Redpanda, `kumi-gateway`, `kumi-lgtm`, `kumi-mailpit` (só no dev e no local), OTel Collector |
 | 5 | `kumi-provision`: roles, bancos, schemas e tópicos (ADR 36) |
@@ -90,6 +90,8 @@ Para testar a mudança num cluster, rode `local/up.sh`. Ele lê o working tree, 
 
 `KUBECONFIG=local/.state/kubeconfig local/network-test.sh` prova que a política de rede vale: os fluxos da lista abrem, e um pod estranho não alcança banco, Kafka, arquivos nem serviço nenhum. Rode depois de mudar o `kumi-network`.
 
+`KUBECONFIG=local/.state/kubeconfig local/tls-test.sh` prova o TLS do Postgres e da borda (ADR 47): o banco recusa quem vem sem TLS, um cliente com outra CA não conecta, e a porta 80 só redireciona e ainda emite o certificado. O local fala HTTP com o navegador, então o teste sobe uma borda à parte, com o Pebble no lugar do Let's Encrypt.
+
 ## Configuração
 
 | Arquivo | O que define |
@@ -109,3 +111,4 @@ Para testar a mudança num cluster, rode `local/up.sh`. Ele lê o working tree, 
 - [37: Observabilidade do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/37-observabilidade-do-ambiente.md)
 - [45: Backup e restauração do Postgres](https://github.com/kumi-blocks/architecture/blob/develop/adr/45-backup-e-restauracao-do-postgres.md)
 - [46: Política de rede](https://github.com/kumi-blocks/architecture/blob/develop/adr/46-politica-de-rede.md)
+- [47: Cifra em trânsito e no disco](https://github.com/kumi-blocks/architecture/blob/develop/adr/47-cifra-em-transito-e-disco.md)

@@ -1,6 +1,5 @@
 postgres:
   host: kumi-pg-rw.kumi.svc.cluster.local
-  sslmode: require
   adminSecret: kumi-pg-admin
   databases:
     kagi:

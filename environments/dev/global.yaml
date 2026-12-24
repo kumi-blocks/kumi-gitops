@@ -6,8 +6,10 @@ global:
   installation: saas
   otel:
     endpoint: http://otel-collector.kumi-observability.svc.cluster.local:4318
-  # Public names: <service>.<domain>, served by the kumi gateway.
+  # Public names: <service>.<domain>, served by the kumi gateway. The scheme is also the name of its listener.
   scheme: https
+  # A day, so that a mistake is undone in a day. A year with the first stable production domain (ADR 47).
+  hstsMaxAge: 86400
   domain: dev.kumi.example
   port: ""
   platformTenantId: 01990000-0000-7000-8000-000000000001
@@ -21,4 +23,3 @@ config:
 
 database:
   host: kumi-pg-rw.kumi.svc.cluster.local
-  sslmode: require

@@ -3,5 +3,6 @@ global:
   imageTag: dev
   environment: local
   scheme: http
+  hstsMaxAge: 0
   domain: kumi.localhost
   port: ":8080"

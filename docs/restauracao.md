@@ -29,7 +29,7 @@ Faça o commit e espere `kubectl -n kumi get cluster kumi-pg-r1` ficar saudável
 - O último lançamento é o esperado para o instante.
 - As invariantes do Kura passam. Enquanto não existe `core-kura verify`, são os testes de `tests/invariants` do repositório `kura`.
 
-Num **teste de restauração**, pare aqui: anote os tempos, volte o `kumi-postgres.yaml` ao que era e apague o cluster de teste (`kubectl -n kumi delete cluster,scheduledbackup kumi-pg-r1`).
+Num **teste de restauração**, pare aqui: anote os tempos, volte o `kumi-postgres.yaml` ao que era e apague o cluster de teste (`kubectl -n kumi delete cluster,scheduledbackup kumi-pg-r1`, depois `kubectl -n kumi delete certificate,secret kumi-pg-r1-server`).
 
 ## 3. Listar o que foi desfeito
 
@@ -86,13 +86,13 @@ Antes de subir, com um tenant removido depois do instante, siga a decisão 7 do 
 Depois da conferência, e só então:
 
 1. Tire o bloco `recovery` do `kumi-postgres.yaml`.
-2. Se todos os produtos saíram do cluster antigo: `kubectl -n kumi delete cluster,scheduledbackup kumi-pg`. As cópias dele continuam no bucket até vencer.
+2. Se todos os produtos saíram do cluster antigo: `kubectl -n kumi delete cluster,scheduledbackup kumi-pg`, depois `kubectl -n kumi delete certificate,secret kumi-pg-server`. As cópias dele continuam no bucket até vencer.
 
 Se só um produto mudou, os dois clusters ficam, e o antigo sai do git: enquanto for assim, o Argo CD não o corrige nem recria. Para voltar a um só, leve os outros bancos para o novo com `pg_dump` numa janela combinada.
 
 ## Banco gerenciado
 
-Os requisitos estão no ADR 45. O passo 1 vira a restauração da nuvem para uma instância nova. O resto é igual, com o endereço dela no lugar de `kumi-pg-r1-rw`, e com `ADMIN_SECRET` (o admin do `kumi-provision`), `KAFKA_BROKERS` e `NAMESPACE` do ambiente. Não foi testado numa nuvem.
+Os requisitos estão no ADR 45. O passo 1 vira a restauração da nuvem para uma instância nova. O resto é igual, com o endereço dela no lugar de `kumi-pg-r1-rw`, e com `ADMIN_SECRET` (o admin do `kumi-provision`), `CA_CONFIGMAP` (a CA que assina o certificado do banco, na chave `ca.crt`), `KAFKA_BROKERS` e `NAMESPACE` do ambiente. Não foi testado numa nuvem.
 
 ## Teste periódico
 

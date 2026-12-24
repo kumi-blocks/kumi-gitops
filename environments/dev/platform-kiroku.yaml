@@ -18,5 +18,5 @@ envFromSecrets: [kiroku-storage]
 
 route:
   enabled: true
-  parentRefs: [{name: kumi}]
+  parentRefs: [{name: kumi, sectionName: '{{ .Values.global.scheme }}'}]
   hostnames: ['api.{{ .Values.global.domain }}']

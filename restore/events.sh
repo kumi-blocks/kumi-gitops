@@ -9,7 +9,7 @@
 #   DATABASES      the databases that go back, all of them by default; "kura" when only the Kura does
 #   MARGIN         seconds before the instant to publish again (600); more than any consumer was behind at that instant
 #   CURRENT_HOST   for list: where the Nagare that stayed in the present is, to count the webhooks already delivered
-#   NAMESPACE (kumi), KAFKA_BROKERS, ADMIN_SECRET (kumi-pg-admin), PGSSLMODE (require)
+#   NAMESPACE (kumi), KAFKA_BROKERS, ADMIN_SECRET (kumi-pg-admin), CA_CONFIGMAP (kumi-ca-bundle)
 #
 # reconcile moves the consumers that went back past the events that were undone, moves the audit trail back, since what
 # it recorded did happen, and publishes again, from each outbox, the events of the margin. They keep their ids and
@@ -51,12 +51,15 @@ spec:
       image: postgres:18-alpine
       command: [sleep, "3600"]
       env:
-        - {name: PGSSLMODE, value: "${PGSSLMODE:-require}"}
+        - {name: PGSSLMODE, value: verify-full}
+        - {name: PGSSLROOTCERT, value: /etc/kumi/ca/ca.crt}
         - name: PGUSER
           valueFrom: {secretKeyRef: {name: ${ADMIN_SECRET:-kumi-pg-admin}, key: username}}
         - name: PGPASSWORD
           valueFrom: {secretKeyRef: {name: ${ADMIN_SECRET:-kumi-pg-admin}, key: password}}
       securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+      volumeMounts: [{name: ca, mountPath: /etc/kumi/ca, readOnly: true}]
+  volumes: [{name: ca, configMap: {name: ${CA_CONFIGMAP:-kumi-ca-bundle}}}]
 YAML
   kubectl -n "$ns" wait pod "$pod" --for=condition=Ready --timeout=180s >/dev/null
 }

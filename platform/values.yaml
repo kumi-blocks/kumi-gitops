@@ -37,6 +37,11 @@ apps:
     wave: -6
     namespace: kumi
     path: charts/kumi-network
+  # The internal certificate authority and the bundle that every pod trusts (ADR 47).
+  kumi-ca:
+    wave: -5
+    namespace: cert-manager
+    path: charts/kumi-ca
   kumi-secrets:
     wave: -5
     namespace: kumi
