@@ -32,6 +32,11 @@ apps:
     wave: -9
     namespace: cnpg-system
     chart: {repo: https://cloudnative-pg.github.io/charts, name: plugin-barman-cloud, version: 0.9.0}
+  # Before the first pod of the namespaces that it closes.
+  kumi-network:
+    wave: -6
+    namespace: kumi
+    path: charts/kumi-network
   kumi-secrets:
     wave: -5
     namespace: kumi

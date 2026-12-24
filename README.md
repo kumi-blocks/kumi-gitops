@@ -30,6 +30,7 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 |---|---|
 | -10 | CloudNativePG, Envoy Gateway, cert-manager |
 | -9 | `cnpg-barman-cloud`: o plugin de backup do CloudNativePG (ADR 45), que precisa do cert-manager |
+| -6 | `kumi-network`: nega todo o tráfego e abre só a lista (ADR 46) |
 | -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35) |
 | -1 | `kumi-objectstore`: antes do Postgres, porque a primeira cópia falha sem o bucket e não é repetida |
 | 0 | `kumi-postgres`, Redpanda, `kumi-gateway`, `kumi-lgtm`, `kumi-mailpit` (só no dev e no local), OTel Collector |
@@ -87,6 +88,8 @@ helm template platform platform -f environments/local/platform.yaml
 
 Para testar a mudança num cluster, rode `local/up.sh`. Ele lê o working tree, inclusive o que não foi commitado.
 
+`KUBECONFIG=local/.state/kubeconfig local/network-test.sh` prova que a política de rede vale: os fluxos da lista abrem, e um pod estranho não alcança banco, Kafka, arquivos nem serviço nenhum. Rode depois de mudar o `kumi-network`.
+
 ## Configuração
 
 | Arquivo | O que define |
@@ -105,3 +108,4 @@ Para testar a mudança num cluster, rode `local/up.sh`. Ele lê o working tree, 
 - [36: Postgres do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/36-postgres-do-ambiente.md)
 - [37: Observabilidade do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/37-observabilidade-do-ambiente.md)
 - [45: Backup e restauração do Postgres](https://github.com/kumi-blocks/architecture/blob/develop/adr/45-backup-e-restauracao-do-postgres.md)
+- [46: Política de rede](https://github.com/kumi-blocks/architecture/blob/develop/adr/46-politica-de-rede.md)

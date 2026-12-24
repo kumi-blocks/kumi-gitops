@@ -1,0 +1,2 @@
+# Argo CD creates the apps in waves, and the denial has to be there before the first pod.
+createNamespaces: true

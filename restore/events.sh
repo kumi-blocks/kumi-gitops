@@ -30,7 +30,10 @@ start_tools() {
   kubectl -n "$ns" apply -f - >/dev/null <<YAML
 apiVersion: v1
 kind: Pod
-metadata: {name: $pod}
+metadata:
+  name: $pod
+  # The network policy opens the databases and the Kafka to this name.
+  labels: {app.kubernetes.io/name: kumi-restore}
 spec:
   restartPolicy: Never
   activeDeadlineSeconds: 3600
