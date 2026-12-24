@@ -16,7 +16,7 @@ RUN apk add --no-cache openssl
 COPY --from=build /out/kumi-license /usr/local/bin/kumi-license
 RUN mkdir /out && openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt > /tmp/signing.pem \
  && echo "{\"keys\":[$(kumi-license public-key -key-stdin < /tmp/signing.pem)]}" > /out/trusted_keys.json \
- && kumi-license issue -key-stdin -customer local -deployment-id local -products kura \
+ && kumi-license issue -key-stdin -customer local -deployment-id local -products kura,mamori \
       -expires-at 2099-12-31T00:00:00Z -out /out/license.jwt < /tmp/signing.pem \
  && rm /tmp/signing.pem
 

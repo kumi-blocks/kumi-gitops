@@ -77,6 +77,10 @@ apps:
     wave: 30
     namespace: kumi
     path: charts/core-kura
+  core-mamori:
+    wave: 30
+    namespace: kumi
+    path: charts/core-mamori
   platform-nagare:
     wave: 30
     namespace: kumi

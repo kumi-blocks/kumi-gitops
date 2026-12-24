@@ -1,6 +1,6 @@
 # Kumi GitOps
 
-O estado desejado de cada ambiente da Kumi. Serve a todos os módulos da Kumi (Kagi, Kanri, Kura, Nagare, Kiroku e Mado) e à infra de que eles dependem. Um script instala o Argo CD e o app of apps. Daí em diante o Argo CD aplica o que está aqui e nos charts do `kumi-helm`, e a mudança entra por commit.
+O estado desejado de cada ambiente da Kumi. Serve a todos os módulos da Kumi (Kagi, Kanri, Kura, Mamori, Nagare, Kiroku e Mado) e à infra de que eles dependem. Um script instala o Argo CD e o app of apps. Daí em diante o Argo CD aplica o que está aqui e nos charts do `kumi-helm`, e a mudança entra por commit.
 
 ## Objetivo
 
@@ -31,7 +31,7 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 | -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35) |
 | 0 | `kumi-postgres`, Redpanda, `kumi-objectstore`, `kumi-gateway`, `kumi-lgtm`, `kumi-mailpit` (só no dev e no local), OTel Collector |
 | 5 | `kumi-provision`: roles, bancos, schemas e tópicos (ADR 36) |
-| 10 a 40 | Kagi; Kanri; Kura, Nagare e Kiroku; Mado |
+| 10 a 40 | Kagi; Kanri; Kura, Mamori, Nagare e Kiroku; Mado |
 
 O `kumi-secrets` gera também o `kanri-keys`, a chave com que o Kanri entra no Kagi como `<global.platformTenantId>.kanri`, o único app que aplica o estado de um tenant. O Kagi lê a parte pública no endereço do Kanri em `KAGI_SERVICES`, dentro do cluster, e nenhum dos dois espera pelo outro para subir.
 
@@ -46,18 +46,18 @@ Derrubar: `bootstrap/down.sh`. Apaga os apps, os namespaces (e com eles os Secre
 
 O dev precisa ainda:
 - **das imagens** `ghcr.io/kumi-blocks/<serviço>:<tag>`, publicadas pelo CI de cada serviço. A tag de cada serviço vai em `image.tag` de `environments/dev/<chart>.yaml` e muda por PR. Sem ela, vale o `appVersion` do chart;
-- **da licença do dev** em `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), emitida pelo dono da chave (ADR 22) só com o produto `kura` e sem `-tenants-file`, porque o dev lê o registro do Kanri (ADR 39). Sem ela, o Kura e o Nagare não sobem;
+- **da licença do dev** em `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), emitida pelo dono da chave (ADR 22) com os produtos `kura` e `mamori` e sem `-tenants-file`, porque o dev lê o registro do Kanri (ADR 39). Sem ela, o Kura, o Mamori e o Nagare não sobem. Uma licença sem `mamori` deixa só o Mamori fora do ar, e o Mado, que está na onda seguinte, espera por ele;
 - **do domínio** em `environments/dev/global.yaml` (`global.domain`) e do DNS de `auth`, `console` e `api` nele, apontando para o Service `kumi-gateway` do namespace `envoy-gateway-system`. O certificado vem do Let's Encrypt pelo cert-manager, por HTTP-01 no próprio gateway, e só sai com o DNS no lugar;
 - **do CIDR da rede de pods** em `global.trustedProxies`, se o cluster não usar o padrão do k3s.
 
 ## Rodar: ambiente local
 
 ```sh
-KUMI_SOURCES=<pasta com kagi, kanri, kura, nagare, kiroku, mado e libs> KUMI_TOOLS=<pasta tools> local/up.sh
+KUMI_SOURCES=<pasta com kagi, kanri, kura, mamori, nagare, kiroku, mado e libs> KUMI_TOOLS=<pasta tools> local/up.sh
 local/down.sh
 ```
 
-O `up.sh` constrói as seis imagens (`kumi.local/<serviço>:dev`; kanri, kura, nagare e kiroku saem com a build tag Go `kumi_dev`) e uma licença descartável com a chave dela, cria o cluster k3d `kumi`, importa as imagens, copia este repositório e o `kumi-helm` (com as mudanças não commitadas) para espelhos git que o Argo CD lê, e roda `bootstrap/up.sh local`. Rodar de novo atualiza as imagens e os espelhos. Precisa de Docker, k3d, kubectl, helm, jq e yq.
+O `up.sh` constrói as sete imagens (`kumi.local/<serviço>:dev`; kanri, kura, mamori, nagare e kiroku saem com a build tag Go `kumi_dev`) e uma licença descartável com a chave dela, cria o cluster k3d `kumi`, importa as imagens, copia este repositório e o `kumi-helm` (com as mudanças não commitadas) para espelhos git que o Argo CD lê, e roda `bootstrap/up.sh local`. Rodar de novo atualiza as imagens e os espelhos. Precisa de Docker, k3d, kubectl, helm, jq e yq.
 
 - Console: <http://console.kumi.localhost:8080>, usuário `root`, senha no Secret `kagi-bootstrap-admin` do namespace `kumi`.
 - Grafana: `kubectl -n kumi-observability port-forward svc/kumi-lgtm 3000`.

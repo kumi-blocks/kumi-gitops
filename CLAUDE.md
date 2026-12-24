@@ -21,7 +21,7 @@ in an ADR, never here. A new line here must name something an agent would get wr
 
 - Argo CD in dev reads this repository and `kumi-helm` from GitHub at `revision` and `helmRevision` (`develop`). An edit reaches dev only after it merges. `local/up.sh` instead snapshots both working trees into bare mirrors under `local/.state/git`, so rerun it after each edit.
 - `bootstrap/down.sh` deletes the namespaces, so the generated Secrets and the database go with them. The next `up.sh` starts with new secrets and an empty database. Nothing loads demo data.
-- Without the dev license in `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), Kura and Nagare wait for the Secret `kumi-license`. The local environment issues its own throwaway license.
+- Without the dev license in `environments/dev/kumi-secrets.yaml` (`static.kumi-license`), Kura, Mamori and Nagare wait for the Secret `kumi-license`. The local environment issues its own throwaway license.
 
 # Boundaries
 
