@@ -1,3 +1,7 @@
+# Its leases stay in its own namespace: the project does not let an app write to kube-system.
+global:
+  leaderElection:
+    namespace: cert-manager
 crds:
   enabled: true
 extraArgs:

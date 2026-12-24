@@ -5,3 +5,8 @@ storage:
 resources:
   requests: {cpu: 50m, memory: 192Mi}
   limits: {cpu: "1", memory: 512Mi}
+backup:
+  enabled: true
+  destinationPath: s3://kumi-pg-backup/
+  endpointURL: http://kumi-objectstore.kumi.svc.cluster.local:8333
+  credentialsSecret: kumi-pg-backup

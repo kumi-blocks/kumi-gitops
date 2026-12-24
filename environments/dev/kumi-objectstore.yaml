@@ -2,7 +2,15 @@ adminSecret: kumi-s3-admin
 users:
   - {name: kagi, secret: kagi-storage, buckets: [kagi-branding]}
   - {name: kiroku, secret: kiroku-storage, buckets: [kiroku-archive, kiroku-exports]}
+  # Writes and reads backups, but cannot unlock one. It is not an Admin of the bucket, which could change its rules.
+  - {name: kumi-pg-backup, secret: kumi-pg-backup, buckets: [kumi-pg-backup], admin: false}
 buckets:
   - {name: kagi-branding, encryption: true}
   - {name: kiroku-archive, objectLock: true, encryption: true}
   - {name: kiroku-exports, encryption: true, expireDays: 8}
+  # Locked for 30 days, then expired: gone 35 days after it was written at the latest (ADR 44).
+  - {name: kumi-pg-backup, objectLock: true, encryption: true, lockDays: 30, expireDays: 32}
+# Receives the base backup and the WAL of Postgres at once: 256Mi was killed for memory halfway through a backup.
+resources:
+  requests: {cpu: 20m, memory: 128Mi}
+  limits: {cpu: "1", memory: 512Mi}

@@ -22,15 +22,25 @@ apps:
   cert-manager:
     wave: -10
     namespace: cert-manager
-    chart: {repo: https://charts.jetstack.io, name: cert-manager, version: v1.22.0}
+    chart: {repo: quay.io/jetstack/charts, name: cert-manager, version: v1.22.0, oci: true}
   envoy-gateway:
     wave: -10
     namespace: envoy-gateway-system
     chart: {repo: docker.io/envoyproxy, name: gateway-helm, version: 1.10.1, oci: true}
+  # Continuous backup of the Postgres clusters. It lives beside the operator and gets its certificates from cert-manager.
+  cnpg-barman-cloud:
+    wave: -9
+    namespace: cnpg-system
+    chart: {repo: https://cloudnative-pg.github.io/charts, name: plugin-barman-cloud, version: 0.9.0}
   kumi-secrets:
     wave: -5
     namespace: kumi
     path: charts/kumi-secrets
+  # Before Postgres: its first base backup is tried once, and fails without the bucket.
+  kumi-objectstore:
+    wave: -1
+    namespace: kumi
+    path: charts/kumi-objectstore
   kumi-postgres:
     wave: 0
     namespace: kumi
@@ -39,10 +49,6 @@ apps:
     wave: 0
     namespace: kumi
     chart: {repo: https://charts.redpanda.com, name: redpanda, version: 26.3.2}
-  kumi-objectstore:
-    wave: 0
-    namespace: kumi
-    path: charts/kumi-objectstore
   kumi-gateway:
     wave: 0
     namespace: kumi

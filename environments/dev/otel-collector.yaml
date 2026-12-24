@@ -18,7 +18,14 @@ config:
   receivers:
     jaeger: null
     zipkin: null
-    prometheus: null
+    # Postgres is the one component that does not push: its instances are read at the address of each pod.
+    prometheus:
+      config:
+        scrape_configs:
+          - job_name: kumi-postgres
+            scrape_interval: 60s
+            dns_sd_configs:
+              - {names: [kumi-postgres-metrics.kumi.svc.cluster.local], type: A, port: 9187}
   processors:
     filter/kumi-access:
       error_mode: ignore
@@ -50,7 +57,7 @@ config:
         processors: [memory_limiter, batch]
         exporters: [otlphttp/lgtm]
       metrics:
-        receivers: [otlp]
+        receivers: [otlp, prometheus]
         processors: [memory_limiter, batch]
         exporters: [otlphttp/lgtm]
       logs:
