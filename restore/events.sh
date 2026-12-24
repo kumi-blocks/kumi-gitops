@@ -76,7 +76,11 @@ reconcile() {
     case $db in
       kura) kafka group seek core-kura-projector --to end ;;
       nagare) kafka group seek platform-nagare-ingest --to end ;;
-      kiroku) for group in kiroku kiroku-access; do kafka group seek "$group" --to "${since}000"; done ;;
+      kiroku)
+        for group in kiroku kiroku-access; do kafka group seek "$group" --to "${since}000"; done
+        # The names are a compacted topic with the state of today: read whole, it forgets again who asked for it after
+        # the instant (ADR 27).
+        kafka group seek kiroku-directory --to start ;;
     esac
   done
   for db in $databases; do

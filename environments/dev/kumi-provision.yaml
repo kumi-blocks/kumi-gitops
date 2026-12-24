@@ -43,6 +43,16 @@ kafka:
       partitions: 3
       config: {cleanup.policy: delete, retention.ms: "604800000"}
       names: [kagi.access.v1, kagi.key.v1, kagi.audit.v1]
+    # The names of people and apps that Kiroku shows in the trail (ADR 27). Same settings as actorfact.BuildTopicSettings
+    # of kumi-events: created with another policy, the topic would lose the names after the retention.
+    kagi-actor:
+      partitions: 3
+      config:
+        cleanup.policy: compact
+        min.compaction.lag.ms: "3600000"
+        max.compaction.lag.ms: "86400000"
+        delete.retention.ms: "604800000"
+      names: [kagi.actor.v1]
     kura:
       partitions: 3
       config: {cleanup.policy: delete, retention.ms: "604800000"}
