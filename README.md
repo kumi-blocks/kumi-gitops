@@ -14,6 +14,7 @@ Este repositório é público. Nenhum segredo entra aqui: o `kumi-secrets` os ge
 
 ```
 bootstrap/up.sh, down.sh     sobe e derruba um ambiente no cluster do kubeconfig atual
+restore/events.sh            acerta os eventos com um banco restaurado (docs/restauracao.md)
 bootstrap/argocd-values.yaml o Argo CD (chart argo-cd, OCI), sem Dex, notificações nem ApplicationSet
 platform/                    o app of apps: um Application por app, em ondas de sync
 environments/<env>/          platform.yaml (repositórios, revisão, overlays) e um <app>.yaml por app
@@ -27,9 +28,11 @@ Os values de um app são `environments/<env>/global.yaml` e `environments/<env>/
 
 | Onda | Apps |
 |---|---|
-| -10 | CloudNativePG, Envoy Gateway, cert-manager (fora do local) |
+| -10 | CloudNativePG, Envoy Gateway, cert-manager |
+| -9 | `cnpg-barman-cloud`: o plugin de backup do CloudNativePG (ADR 45), que precisa do cert-manager |
 | -5 | `kumi-secrets`: gera os Secrets do ambiente (ADR 35) |
-| 0 | `kumi-postgres`, Redpanda, `kumi-objectstore`, `kumi-gateway`, `kumi-lgtm`, `kumi-mailpit` (só no dev e no local), OTel Collector |
+| -1 | `kumi-objectstore`: antes do Postgres, porque a primeira cópia falha sem o bucket e não é repetida |
+| 0 | `kumi-postgres`, Redpanda, `kumi-gateway`, `kumi-lgtm`, `kumi-mailpit` (só no dev e no local), OTel Collector |
 | 5 | `kumi-provision`: roles, bancos, schemas e tópicos (ADR 36) |
 | 10 a 40 | Kagi; Kanri; Kura, Mamori, Nagare e Kiroku; Mado |
 
@@ -65,6 +68,10 @@ O `up.sh` constrói as sete imagens (`kumi.local/<serviço>:dev`; kanri, kura, m
 
 O `down.sh` apaga o cluster com os volumes. As imagens e a licença local ficam para o próximo `up.sh`.
 
+## Backup e restauração
+
+O Postgres do dev e do local arquiva o WAL a cada minuto e faz uma cópia base por dia no bucket `kumi-pg-backup`, em que ninguém apaga uma cópia por 30 dias (ADR 45). Como restaurar, testar a restauração e o que um cliente com banco gerenciado precisa ter: [docs/restauracao.md](docs/restauracao.md).
+
 ## Ambiente sem uma extensão
 
 O Nagare e o Kiroku são extensões (ADR 41): um ambiente BYOC as desliga em `apps.<app>.enabled: false` do seu `platform.yaml`. Sem o Kiroku, o `global.yaml` dele precisa de `AUDIT_ACCESS_READS: "off"`, com aspas. O resto está no [README do `kumi-helm`](https://github.com/kumi-blocks/kumi-helm#byoc-licença-e-extensões).
@@ -97,3 +104,4 @@ Para testar a mudança num cluster, rode `local/up.sh`. Ele lê o working tree, 
 - [35: Segredos do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/35-segredos-do-ambiente.md)
 - [36: Postgres do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/36-postgres-do-ambiente.md)
 - [37: Observabilidade do ambiente](https://github.com/kumi-blocks/architecture/blob/develop/adr/37-observabilidade-do-ambiente.md)
+- [45: Backup e restauração do Postgres](https://github.com/kumi-blocks/architecture/blob/develop/adr/45-backup-e-restauracao-do-postgres.md)
