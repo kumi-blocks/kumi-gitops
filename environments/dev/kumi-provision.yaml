@@ -78,6 +78,11 @@ kafka:
       partitions: 3
       config: {cleanup.policy: delete, retention.ms: "604800000"}
       names: [nagare.audit.v1, platform-nagare-ingest.retry, platform-nagare-ingest.dlq]
+    # What each service answers to an erasure order (ADR 44), as BuildTopicConfig of kumi-events says.
+    erasure:
+      partitions: 1
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names: [nagare.erasure.v1]
     kiroku:
       partitions: 3
       config: {cleanup.policy: delete, retention.ms: "604800000"}
