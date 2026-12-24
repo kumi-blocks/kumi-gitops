@@ -16,6 +16,10 @@ postgres:
       passwordSecret: kura-db
       owner: kura_owner
       roles: [kura_owner, kura_app, kura_jobs]
+    mamori:
+      passwordSecret: mamori-db
+      owner: mamori_owner
+      roles: [mamori_owner, mamori_app, mamori_jobs]
     nagare:
       passwordSecret: nagare-db
       owner: nagare_owner
@@ -56,6 +60,10 @@ kafka:
         - kura.daily_close.v1
         - core-kura-projector.retry
         - core-kura-projector.dlq
+    mamori:
+      partitions: 3
+      config: {cleanup.policy: delete, retention.ms: "604800000"}
+      names: [mamori.decision.v1, mamori.review.v1, mamori.policy.v1, mamori.audit.v1]
     nagare:
       partitions: 3
       config: {cleanup.policy: delete, retention.ms: "604800000"}

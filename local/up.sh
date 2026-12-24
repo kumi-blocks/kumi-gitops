@@ -3,7 +3,7 @@
 # snapshots this repository and kumi-helm (working trees included) into bare mirrors that Argo CD reads, and runs
 # bootstrap/up.sh local. Running it again updates the images and the mirrors and lets Argo CD sync.
 #
-#   KUMI_SOURCES=<dir with kagi, kanri, kura, nagare, kiroku, mado, libs> local/up.sh
+#   KUMI_SOURCES=<dir with kagi, kanri, kura, mamori, nagare, kiroku, mado, libs> local/up.sh
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 gitops=$(dirname "$here")
@@ -43,7 +43,7 @@ fi
 export KUBECONFIG=$state/kubeconfig
 k3d kubeconfig get "$cluster" > "$KUBECONFIG"
 
-k3d image import -c "$cluster" kumi.local/{kagi,kanri,kura,nagare,kiroku,mado}:dev >/dev/null
+k3d image import -c "$cluster" kumi.local/{kagi,kanri,kura,mamori,nagare,kiroku,mado}:dev >/dev/null
 kubectl get pods -A -o json | jq -r '.items[] | select(.spec.containers[].image | startswith("kumi.local/")) | "\(.metadata.namespace) \(.metadata.name)"' |
   while read -r ns pod; do kubectl delete pod -n "$ns" "$pod" --wait=false >/dev/null; done
 
