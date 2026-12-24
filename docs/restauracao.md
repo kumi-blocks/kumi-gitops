@@ -105,5 +105,6 @@ Os passos 1 e 2, por trimestre em produção, e a cada mudança do chart, do ope
 | Voltar a um instante, todos os produtos | nada antes do instante, nada depois dele | 41 s | 6,5 s | passa |
 | Perda total, cerca de 500 MB | 47,9 s | 40 s | leitura do Kura completa | passa |
 | Voltar a um instante, só o Kura | nada antes do instante, nada depois dele | cerca de 30 s | 1,5 s | passa |
+| O mesmo, com o TLS conferido (ADR 47), banco quase vazio | nada antes do instante, nada depois dele | 40 s | 2,9 s | não rodada |
 
-Parar e subir os serviços levou 24 s cada.
+Parar e subir os serviços levou 24 s cada. No último teste, subir os sete no banco restaurado levou 50 s.

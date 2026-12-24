@@ -140,6 +140,8 @@ check "ACME issues the certificate through port 80, which redirects" "condition 
 request() { kubectl -n "$ns" exec app -- sh -c "wget -S -T 10 --no-check-certificate -O - $* 2>&1"; }
 # nc of busybox closes with its input, so the sleep keeps it open for the answer.
 raw() { kubectl -n "$ns" exec app -- sh -c "(printf 'GET /v1/x?y=1 HTTP/1.1\\r\\nHost: $domain\\r\\nConnection: close\\r\\n\\r\\n'; sleep 2) | nc -w 5 $domain 80"; }
+# The route takes a moment to reach the proxy.
+for _ in $(seq 30); do raw | grep -q " 301 " && break; sleep 2; done
 check "port 80 answers 301" "301 Moved Permanently" raw
 check "port 80 sends the same address to https" "location: https://$domain/v1/x?y=1" raw
 for _ in $(seq 30); do request "https://$domain/" | grep -q served && break; sleep 2; done

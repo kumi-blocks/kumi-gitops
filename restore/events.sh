@@ -76,17 +76,30 @@ require_stopped() {
   [ -z "$running" ] || { echo "stop these first, with componentDefaults.replicas: 0:" "$running" >&2; exit 1; }
 }
 
+# seek <group> <where>: rpk answers success even when the broker refuses, as it does while a stopped consumer is still in
+# the group, so read the answer and wait for the consumer to leave.
+seek() {
+  local answer
+  for _ in $(seq 30); do
+    answer=$(kafka group seek "$1" --to "$2")
+    if ! grep -qw ERROR <<<"$answer"; then echo "group $1"; echo "$answer"; return; fi
+    sleep 3
+  done
+  echo "the group $1 did not move:" "$answer" >&2
+  return 1
+}
+
 reconcile() {
   local db
   for db in $databases; do
     case $db in
-      kura) kafka group seek core-kura-projector --to end ;;
-      nagare) kafka group seek platform-nagare-ingest --to end ;;
+      kura) seek core-kura-projector end ;;
+      nagare) seek platform-nagare-ingest end ;;
       kiroku)
-        for group in kiroku kiroku-access; do kafka group seek "$group" --to "${since}000"; done
+        for group in kiroku kiroku-access; do seek "$group" "${since}000"; done
         # The names are a compacted topic with the state of today: read whole, it forgets again who asked for it after
         # the instant (ADR 27).
-        kafka group seek kiroku-directory --to start ;;
+        seek kiroku-directory start ;;
     esac
   done
   for db in $databases; do
@@ -144,7 +157,7 @@ list() {
     if [ ! -s "$work/published" ]; then echo "$db: no events in its topics since the margin" >&2; continue; fi
     cut -f1,2 "$work/published" > "$work/ids"
     ask "$host" "$db" "SELECT a.id FROM asked a JOIN $table o ON o.id = a.id AND o.tenant_id = a.tenant WHERE a.tenant = 'TENANT'" "$work/ids" > "$work/kept"
-    awk -F'\t' 'NR == FNR {kept[$1]; next} !($2 in kept)' "$work/kept" "$work/published" > "$work/undone"
+    awk -F'\t' 'FILENAME == ARGV[1] {kept[$1]; next} !($2 in kept)' "$work/kept" "$work/published" > "$work/undone"
     echo "$db: $(wc -l < "$work/published") events since the margin, $(wc -l < "$work/undone") of them undone" >&2
     : > "$work/delivered"
     if [ -n "${CURRENT_HOST:-}" ] && [ -s "$work/undone" ]; then
